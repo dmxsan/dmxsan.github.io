@@ -1,0 +1,31 @@
+# XLab by dmxsan.dev
+
+> Open geospatial and GeoAI lab by Dimas Maulana Ichsan (dmxsan), hosting in-progress experiments, spatial models, and interactive prototypes.
+
+- Author: Dimas Maulana Ichsan (dmxsan)
+- Role: Remote Sensing, GIS & GeoAI
+- Location: Yogyakarta, ID
+- Main Portfolio: https://dmxsan.dev/
+- Portfolio LLMs Index: https://dmxsan.dev/llms.txt
+- Lab Origin: https://lab.dmxsan.dev/
+
+## Core Pages
+
+- [XLab Index](https://lab.dmxsan.dev/): Root directory of active prototypes and latest updates.
+- [Automatic Deforestation Detection](https://lab.dmxsan.dev/deforestation/): Prototype U-Net for binary deforestation segmentation on satellite imagery, with a 44-epoch training curve inspector and confidence cutoff preview.
+
+## Experiments
+
+- [Automatic Deforestation Detection](https://lab.dmxsan.dev/deforestation/): Detects deforestation from satellite imagery using a deep learning U-Net model. (Category: GeoAI | Status: PROTOTYPE | Repo: https://github.com/dmxsan/automatic-deforestation-detection | Notebook: https://github.com/dmxsan/automatic-deforestation-detection/blob/main/UNet-Deforestation.ipynb)
+
+## Profiles & Contact
+
+- Portfolio: https://dmxsan.dev/
+- GitHub: https://github.com/dmxsan
+- LinkedIn: https://www.linkedin.com/in/dimasmaulanaichsan/
+- ORCID: https://orcid.org/0009-0002-5026-4242
+- Kaggle: https://www.kaggle.com/dimskeee
+- Hugging Face: https://huggingface.co/dmxsan
+- Medium: https://medium.com/@dmxsan
+- X: https://x.com/dmxsan_
+- Email: mailto:hello@dmxsan.dev
