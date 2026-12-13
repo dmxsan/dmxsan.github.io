@@ -1,7 +1,27 @@
 (() => {
   const THEME_STORAGE_KEY = 'dmxsan-theme';
 
+  function readCookieTheme() {
+    try {
+      const m = document.cookie.match(/(?:^|;\s*)dmxsan-theme=(dark|light)(?:;|$)/);
+      return m ? m[1] : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeThemeCookie(theme) {
+    try {
+      const host = window.location.hostname;
+      if (host === 'dmxsan.dev' || host.endsWith('.dmxsan.dev')) {
+        document.cookie = `${THEME_STORAGE_KEY}=${theme}; Domain=.dmxsan.dev; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
+      }
+    } catch {}
+  }
+
   function readStoredTheme() {
+    const fromCookie = readCookieTheme();
+    if (fromCookie) return fromCookie;
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
       return saved === 'dark' || saved === 'light' ? saved : null;
@@ -41,6 +61,7 @@
     }
 
     if (persist) {
+      writeThemeCookie(theme);
       try {
         localStorage.setItem(THEME_STORAGE_KEY, theme);
       } catch {}

@@ -555,6 +555,14 @@
     renderCurve();
   });
 
+  const limitsLink = document.querySelector('a[href="#method-limits"]');
+  const methodLimits = document.getElementById('method-limits');
+  if (limitsLink && methodLimits && 'open' in methodLimits) {
+    limitsLink.addEventListener('click', () => {
+      methodLimits.open = true;
+    });
+  }
+
   renderTile();
   renderCurve();
 })();

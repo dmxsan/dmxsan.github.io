@@ -21,3 +21,15 @@
 - This repository serves static files directly from `/` (`main` branch) at `https://lab.dmxsan.dev/` (with `https://dmxsan.github.io/` redirecting here).
 - Do not break per-repo GitHub Pages subpaths (`/<repo>/`). Keep links on `/` relative (`./...`), and keep 404 assets root-absolute (`/assets/...`).
 - Keep `.nojekyll` committed at the repository root.
+
+## 4. Experiment Page Contract (draft, see `dmxsan.dev` docs/UX_ARCHITECTURE.md Section 3.1)
+
+- One story per page, in this order: back link and badge, question (H1) with a one-sentence takeaway, one hero view, "How to read this" (2 to 3 lines), at most 3 key numbers, collapsed "Method and limits", at most 3 open-work items.
+- Protocol names, run IDs, learning rates, epoch counts, and metric tables belong in "Method and limits" or on `dmxsan.dev`.
+- Index cards use a clean subject silhouette with no corner coordinates, frames, or overlaid numbers.
+- Do not hide uncertainty: link "See limits" from the hero view.
+
+## 5. Runtime & Data Architecture
+
+- **Client-side compute for tools:** Any browser `TOOL` runs 100% locally in JS or WebAssembly with zero server upload so user geometries and files stay on-device and compute cost stays zero.
+- **Serverless geospatial data stack:** Interactive map experiments use static PMTiles (vectors) and Cloud Optimized GeoTIFFs (rasters) on Cloudflare R2 with HTTP range requests and `immutable` caching, rendered client-side via lazy-loaded MapLibre GL JS and pre-aggregated static JSON stats rather than self-hosted tile servers or tunnels.

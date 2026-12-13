@@ -21,8 +21,14 @@ const REQUIRED_FILES = [
   'favicon-48x48.png',
   'apple-touch-icon.png',
   'assets/styles.css',
+  'assets/theme-boot.js',
   'assets/theme.js',
+  'assets/index.js',
   'assets/og-image.png',
+  'assets/fonts/inter-latin-wght-normal.woff2',
+  'assets/fonts/inter-latin-ext-wght-normal.woff2',
+  'assets/fonts/geist-mono-latin-wght-normal.woff2',
+  'assets/fonts/geist-mono-latin-ext-wght-normal.woff2',
   'deforestation/index.html',
   'deforestation/bench.js',
 ];
@@ -274,7 +280,7 @@ async function checkUtf8AndEditorialRestraint(allFiles) {
       for (const hexMatch of scanLine.matchAll(HEX_COLOR_RE)) {
         const hex = hexMatch[0].toUpperCase();
         if (
-          ext === '.html' &&
+          (ext === '.html' || rel === 'assets/theme-boot.js') &&
           THEME_META_HEXES.has(hex) &&
           (line.includes('theme-color') || line.includes("setAttribute('content'"))
         ) {
