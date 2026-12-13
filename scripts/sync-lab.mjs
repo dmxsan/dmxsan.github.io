@@ -41,7 +41,7 @@ function normalizeRepoUrl(repo) {
   return `https://github.com/${repo}.git`;
 }
 
-async function fetchPathsFromGit(slug, cfg, relPaths) {
+async function fetchPathsFromGit(slug, cfg, relPaths, treePrefixes = ['processed-data']) {
   assertValidSlug(slug);
   const tmpDir = await mkdtemp(path.join(os.tmpdir(), `xlab-sync-${slug}-`));
   const repoUrl = normalizeRepoUrl(cfg.repo);
@@ -60,32 +60,55 @@ async function fetchPathsFromGit(slug, cfg, relPaths) {
     );
     await execFileAsync('git', ['-C', tmpDir, 'checkout', '--detach', 'FETCH_HEAD'], gitArgs);
 
-    const out = {};
+    const files = {};
     for (const relPath of relPaths) {
       const srcFile = path.resolve(tmpDir, relPath);
       if (!srcFile.startsWith(path.resolve(tmpDir) + path.sep)) {
         throw new Error(`Path "${relPath}" escapes temporary checkout`);
       }
-      out[relPath] = await readFile(srcFile, 'utf8');
+      files[relPath] = await readFile(srcFile, 'utf8');
     }
-    return out;
+
+    const sizes = new Map();
+    const { stdout } = await execFileAsync(
+      'git',
+      ['-C', tmpDir, 'ls-tree', '-r', '-l', 'FETCH_HEAD', ...treePrefixes],
+      gitArgs,
+    );
+    for (const line of stdout.split(/\r?\n/)) {
+      const m = line.match(/^\d+\s+blob\s+[0-9a-f]+\s+(\d+)\t(.+)$/);
+      if (m) {
+        sizes.set(m[2], Number(m[1]));
+      }
+    }
+
+    return { files, sizes };
   } finally {
     await rm(tmpDir, { recursive: true, force: true });
   }
 }
 
-async function resolveFilesText(slug, cfg, localOverride, relPaths) {
+async function resolveFilesAndSizes(slug, cfg, localOverride, relPaths, sizePathBuilder) {
   const readLocalDir = async (baseDir) => {
-    const out = {};
+    const files = {};
     for (const relPath of relPaths) {
       const localFile = path.resolve(baseDir, relPath);
       const info = await stat(localFile).catch(() => null);
       if (!info?.isFile()) {
         throw new Error(`Missing source file at ${localFile}`);
       }
-      out[relPath] = await readFile(localFile, 'utf8');
+      files[relPath] = await readFile(localFile, 'utf8');
     }
-    return out;
+    const sizes = new Map();
+    for (const targetRel of sizePathBuilder(files)) {
+      const targetFile = path.resolve(baseDir, targetRel);
+      const info = await stat(targetFile).catch(() => null);
+      if (!info?.isFile()) {
+        throw new Error(`Missing target file for size check at ${targetFile}`);
+      }
+      sizes.set(targetRel, info.size);
+    }
+    return { files, sizes };
   };
 
   if (localOverride) {
@@ -257,7 +280,15 @@ function assertLabelInBbox(labelPt, bbox, name) {
   }
 }
 
-function buildBoundariesCatalog(rawCatalog, cfg, provGeojson, distGeojson) {
+function requireByteSize(fileSizes, relPath) {
+  const n = fileSizes.get(String(relPath || ''));
+  if (!Number.isInteger(n) || n <= 0) {
+    throw new Error(`Missing valid byte size for "${relPath}"`);
+  }
+  return n;
+}
+
+function buildBoundariesCatalog(rawCatalog, cfg, provGeojson, distGeojson, fileSizes) {
   const ref = cfg.ref || rawCatalog.version || 'main';
   const rawBase = `https://raw.githubusercontent.com/${cfg.repo}/${ref}/`;
 
@@ -266,6 +297,13 @@ function buildBoundariesCatalog(rawCatalog, cfg, provGeojson, distGeojson) {
     distGeojson,
     (d) => `${String(d.WADMPR)}||${String(d.WADMKK)}`,
   );
+
+  const simplified = rawCatalog.simplified || {};
+  const simplifiedSizes = {
+    country: requireByteSize(fileSizes, simplified.country),
+    provinces: requireByteSize(fileSizes, simplified.provinces),
+    districts: requireByteSize(fileSizes, simplified.districts),
+  };
 
   const provinces = [...(rawCatalog.provinces || [])]
     .sort((a, b) => compareCodepoint(String(a.WADMPR), String(b.WADMPR)))
@@ -277,6 +315,8 @@ function buildBoundariesCatalog(rawCatalog, cfg, provGeojson, distGeojson) {
         throw new Error(`Missing geometry stats for province "${name}"`);
       }
       assertLabelInBbox(geomInfo.labelPt, bbox, name);
+      const provPath = String(p.province_only_path);
+      const withDistPath = String(p.with_districts_path);
       return {
         fid: i + 1,
         name,
@@ -285,8 +325,10 @@ function buildBoundariesCatalog(rawCatalog, cfg, provGeojson, distGeojson) {
         bbox,
         labelPt: geomInfo.labelPt,
         area: geomInfo.area,
-        provPath: String(p.province_only_path),
-        withDistPath: String(p.with_districts_path),
+        provPath,
+        provBytes: requireByteSize(fileSizes, provPath),
+        withDistPath,
+        withDistBytes: requireByteSize(fileSizes, withDistPath),
       };
     });
 
@@ -305,6 +347,7 @@ function buildBoundariesCatalog(rawCatalog, cfg, provGeojson, distGeojson) {
         throw new Error(`Missing geometry stats for district "${name}" (${prov})`);
       }
       assertLabelInBbox(geomInfo.labelPt, bbox, `${name} (${prov})`);
+      const highDetailPath = String(d.high_detail_path);
       return {
         fid: i + 1,
         name,
@@ -314,7 +357,8 @@ function buildBoundariesCatalog(rawCatalog, cfg, provGeojson, distGeojson) {
         bbox,
         labelPt: geomInfo.labelPt,
         area: geomInfo.area,
-        path: String(d.high_detail_path),
+        path: highDetailPath,
+        bytes: requireByteSize(fileSizes, highDetailPath),
       };
     });
 
@@ -331,7 +375,8 @@ function buildBoundariesCatalog(rawCatalog, cfg, provGeojson, distGeojson) {
     crs: String(rawCatalog.crs || 'EPSG:4326'),
     rawBase,
     releaseUrl: String(cfg.releaseUrl || ''),
-    simplified: rawCatalog.simplified || {},
+    simplified,
+    simplifiedSizes,
     provinces,
     districts,
   };
@@ -341,16 +386,32 @@ async function syncIndoBoundaries(slug, cfg, localOverride) {
   const catalogRel = cfg.catalogPath || 'metadata/catalog.json';
   const provGeoRel = 'processed-data/simplified/02-provinces/indonesia_provinces.geojson';
   const distGeoRel = 'processed-data/simplified/03-districts/indonesia_districts.geojson';
-  const files = await resolveFilesText(slug, cfg, localOverride, [
-    catalogRel,
-    provGeoRel,
-    distGeoRel,
-  ]);
+  const { files, sizes } = await resolveFilesAndSizes(
+    slug,
+    cfg,
+    localOverride,
+    [catalogRel, provGeoRel, distGeoRel],
+    (loaded) => {
+      const cat = JSON.parse(loaded[catalogRel]);
+      const targets = [
+        cat.simplified?.country,
+        cat.simplified?.provinces,
+        cat.simplified?.districts,
+      ];
+      for (const p of cat.provinces || []) {
+        targets.push(p.province_only_path, p.with_districts_path);
+      }
+      for (const d of cat.districts || []) {
+        targets.push(d.high_detail_path);
+      }
+      return targets.filter(Boolean);
+    },
+  );
 
   const rawCatalog = JSON.parse(files[catalogRel]);
   const provGeojson = JSON.parse(files[provGeoRel]);
   const distGeojson = JSON.parse(files[distGeoRel]);
-  const minCatalog = buildBoundariesCatalog(rawCatalog, cfg, provGeojson, distGeojson);
+  const minCatalog = buildBoundariesCatalog(rawCatalog, cfg, provGeojson, distGeojson, sizes);
 
   const outDir = path.join(ROOT, slug);
   await mkdir(outDir, { recursive: true });

@@ -196,6 +196,18 @@
     return dot > 0 ? `${base.slice(0, dot)}${suffix}${base.slice(dot)}` : `${base}${suffix}`;
   }
 
+  function formatBytes(bytes) {
+    const n = Number(bytes);
+    if (!Number.isFinite(n) || n <= 0) return '';
+    if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(n / 1024))} KB`;
+  }
+
+  function withSize(label, bytes) {
+    const sz = formatBytes(bytes);
+    return sz ? `${label} (${sz})` : label;
+  }
+
   async function downloadGeoJson(url, filename, btn) {
     if (btn) btn.disabled = true;
     setCopyStatus(`Downloading ${filename}...`);
@@ -223,8 +235,13 @@
 
   function renderDefaultInspector() {
     const cat = state.catalog;
-    inspTitleEl.textContent = 'Select a province or kabupaten/kota';
-    inspSubEl.textContent = `Nationwide Quick Direct Fetch links (${cat ? cat.version : 'v2026.06'})`;
+    const isProv = state.activeLayer === 'provinces';
+    const ver = cat ? cat.version : 'v2026.06';
+
+    inspTitleEl.textContent = isProv ? 'Select a province' : 'Select a kabupaten/kota';
+    inspSubEl.textContent = isProv
+      ? `Nationwide simplified provinces (${ver}, ~111 m)`
+      : `Nationwide simplified districts (${ver}, ~111 m)`;
     inspCodeEl.textContent = cat ? cat.crs : 'EPSG:4326';
 
     while (inspMetaEl.firstChild) inspMetaEl.removeChild(inspMetaEl.firstChild);
@@ -238,24 +255,34 @@
 
     if (!cat) return;
     const rawBase = cat.rawBase;
-    const provUrl = `${rawBase}${cat.simplified.provinces}`;
-    const distUrl = `${rawBase}${cat.simplified.districts}`;
+    const sizes = cat.simplifiedSizes || {};
 
-    inspActionsEl.appendChild(
-      makeActionButton('Download Provinces (7.4 MB)', true, (ev) =>
-        downloadGeoJson(provUrl, fileNameFromPath(cat.simplified.provinces), ev.currentTarget),
-      ),
-    );
-    inspActionsEl.appendChild(
-      makeActionButton('Download Districts (13 MB)', false, (ev) =>
-        downloadGeoJson(distUrl, fileNameFromPath(cat.simplified.districts), ev.currentTarget),
-      ),
-    );
-    inspActionsEl.appendChild(
-      makeActionButton('Copy Provinces URL', false, () =>
-        copyText(provUrl, 'simplified provinces URL'),
-      ),
-    );
+    if (isProv) {
+      const provUrl = `${rawBase}${cat.simplified.provinces}`;
+      inspActionsEl.appendChild(
+        makeActionButton(withSize('Download All Provinces', sizes.provinces), true, (ev) =>
+          downloadGeoJson(provUrl, fileNameFromPath(cat.simplified.provinces), ev.currentTarget),
+        ),
+      );
+      inspActionsEl.appendChild(
+        makeActionButton('Copy Provinces URL', false, () =>
+          copyText(provUrl, 'simplified provinces URL'),
+        ),
+      );
+    } else {
+      const distUrl = `${rawBase}${cat.simplified.districts}`;
+      inspActionsEl.appendChild(
+        makeActionButton(withSize('Download All Districts', sizes.districts), true, (ev) =>
+          downloadGeoJson(distUrl, fileNameFromPath(cat.simplified.districts), ev.currentTarget),
+        ),
+      );
+      inspActionsEl.appendChild(
+        makeActionButton('Copy Districts URL', false, () =>
+          copyText(distUrl, 'simplified districts URL'),
+        ),
+      );
+    }
+
     if (cat.releaseUrl) {
       inspActionsEl.appendChild(makeActionLink('Official GPKG Release ↗', cat.releaseUrl));
     }
@@ -286,12 +313,12 @@
       addMetaItem('WGS84 bbox', formatBbox(item.bbox));
 
       inspActionsEl.appendChild(
-        makeActionButton('Download Province', true, (ev) =>
+        makeActionButton(withSize('Download Province', item.provBytes), true, (ev) =>
           downloadGeoJson(provUrl, fileNameFromPath(item.provPath), ev.currentTarget),
         ),
       );
       inspActionsEl.appendChild(
-        makeActionButton('Download With Districts', false, (ev) =>
+        makeActionButton(withSize('Download With Districts', item.withDistBytes), false, (ev) =>
           downloadGeoJson(
             withDistUrl,
             fileNameFromPath(item.withDistPath, '_with_districts'),
@@ -323,7 +350,7 @@
     addMetaItem('WGS84 bbox', formatBbox(item.bbox));
 
     inspActionsEl.appendChild(
-      makeActionButton('Download GeoJSON', true, (ev) =>
+      makeActionButton(withSize('Download GeoJSON', item.bytes), true, (ev) =>
         downloadGeoJson(distUrl, fileNameFromPath(item.path), ev.currentTarget),
       ),
     );
@@ -451,7 +478,9 @@
     }
 
     clearHover();
-    if (!keepSelection && state.selected && state.selected.layer !== nextLayer) {
+    if (!state.selected) {
+      renderDefaultInspector();
+    } else if (!keepSelection && state.selected.layer !== nextLayer) {
       clearSelectionState();
       renderDefaultInspector();
     }

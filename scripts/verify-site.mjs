@@ -754,12 +754,22 @@ async function checkLabManifestAndBoundaries() {
       await fs.readFile(path.join(ROOT_DIR, 'indo-boundaries/catalog.min.json'), 'utf8'),
     );
 
+    if (!(catalog.simplifiedSizes?.provinces > 0) || !(catalog.simplifiedSizes?.districts > 0)) {
+      errors.push('indo-boundaries/catalog.min.json: missing simplifiedSizes for provinces/districts.');
+    }
     if (!Array.isArray(catalog.provinces) || catalog.provinces.length !== 38) {
       errors.push(`indo-boundaries/catalog.min.json: expected 38 provinces, got ${catalog.provinces?.length}.`);
     } else {
       for (const p of catalog.provinces) {
-        if (!Array.isArray(p.labelPt) || p.labelPt.length !== 2 || !p.labelPt.every(Number.isFinite) || !(p.area > 0)) {
-          errors.push(`indo-boundaries/catalog.min.json: invalid labelPt/area for province ${p.name}.`);
+        if (
+          !Array.isArray(p.labelPt) ||
+          p.labelPt.length !== 2 ||
+          !p.labelPt.every(Number.isFinite) ||
+          !(p.area > 0) ||
+          !(p.provBytes > 0) ||
+          !(p.withDistBytes > 0)
+        ) {
+          errors.push(`indo-boundaries/catalog.min.json: invalid geometry/byte stats for province ${p.name}.`);
           break;
         }
       }
@@ -768,8 +778,14 @@ async function checkLabManifestAndBoundaries() {
       errors.push(`indo-boundaries/catalog.min.json: expected 514 districts, got ${catalog.districts?.length}.`);
     } else {
       for (const d of catalog.districts) {
-        if (!Array.isArray(d.labelPt) || d.labelPt.length !== 2 || !d.labelPt.every(Number.isFinite) || !(d.area > 0)) {
-          errors.push(`indo-boundaries/catalog.min.json: invalid labelPt/area for district ${d.name}.`);
+        if (
+          !Array.isArray(d.labelPt) ||
+          d.labelPt.length !== 2 ||
+          !d.labelPt.every(Number.isFinite) ||
+          !(d.area > 0) ||
+          !(d.bytes > 0)
+        ) {
+          errors.push(`indo-boundaries/catalog.min.json: invalid geometry/byte stats for district ${d.name}.`);
           break;
         }
       }
