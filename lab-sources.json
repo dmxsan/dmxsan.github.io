@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "layersOrigin": "https://layers.dmxsan.dev",
+  "experiments": {
+    "indo-boundaries": {
+      "repo": "dmxsan/indonesia-admin-boundaries",
+      "ref": "v2026.06",
+      "catalogPath": "metadata/catalog.json",
+      "releaseUrl": "https://github.com/dmxsan/indonesia-admin-boundaries/releases/tag/v2026.06",
+      "layers": {
+        "boundaries": "https://layers.dmxsan.dev/boundaries/id-v2026.06.pmtiles",
+        "basemap": "https://layers.dmxsan.dev/basemaps/sea-muted-v1.pmtiles",
+        "glyphs": "https://layers.dmxsan.dev/glyphs/{fontstack}/{range}.pbf"
+      },
+      "vendor": {
+        "maplibre": "maplibre-gl@5.24.1",
+        "pmtiles": "pmtiles@4.5.0"
+      }
+    }
+  }
+}

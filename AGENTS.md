@@ -14,7 +14,7 @@
 - **Domain-Accurate Terminology:** Use exact scientific terms matching what each dataset or model defines, and keep terms consistent across titles, summaries, legends, and readouts. Never swap distinct remote sensing concepts as synonyms (for example, `deforestation` implies a forest definition and conversion, whereas `tree cover loss` as in Hansen GFC does not, and `canopy` refers to crown cover rather than a land-use class).
 - **Honest Capability Labeling:** Match labels to actual functionality (`prototype`, `preview`, `inspector`, `demo`, `viewer`, `walkthrough`, `benchmark`). Reserve `tool` or `sandbox` strictly for pages where users supply or transform their own inputs.
 - **Zero Em-Dashes:** Never use em-dashes in UI prose, code comments, or documentation.
-- **Information & Color Restraint:** Index entries on `/` show only title, 1-sentence summary, maturity status (`PROTOTYPE`, `DEMO`, `TOOL`), and 2 to 3 uniform neutral tags. Do not place raw metrics or vanity star counts inside index tags. Keep search and category filters hidden until more than one entry exists. Reserve `--ndvi`, `--sar`, `--nir`, and `--amber` strictly for brand marks, links, active states, and chart/map data.
+- **Information & Color Restraint:** Index entries on `/` show only title, 1-sentence summary, maturity status (`PROTOTYPE`, `DEMO`, `TOOL`), and 2 to 3 uniform neutral tags. Do not place raw metrics or vanity star counts inside index tags. Keep search and category filters hidden until more than three entries exist. Reserve `--ndvi`, `--sar`, `--nir`, and `--amber` strictly for brand marks, links, active states, and chart/map data.
 
 ## 3. Repository Structure & GitHub Pages Rules
 
@@ -24,7 +24,7 @@
 
 ## 4. Experiment Page Contract (draft, see `dmxsan.dev` docs/UX_ARCHITECTURE.md Section 3.1)
 
-- One story per page, in this order: back link and badge, question (H1) with a one-sentence takeaway, one hero view, "How to read this" (2 to 3 lines), at most 3 key numbers, collapsed "Method and limits", at most 3 open-work items.
+- One story per page, in this order: back link and badge, question (H1) with a one-sentence takeaway, one hero view, "How to read this" (2 to 3 lines), at most 3 key numbers, and collapsed "Method and limits". Keep open-work and roadmap checklists internal rather than on public experiment pages.
 - Protocol names, run IDs, learning rates, epoch counts, and metric tables belong in "Method and limits" or on `dmxsan.dev`.
 - Index cards use a clean subject silhouette with no corner coordinates, frames, or overlaid numbers.
 - Do not hide uncertainty: link "See limits" from the hero view.

@@ -1,0 +1,1061 @@
+(() => {
+  const INDONESIA_BOUNDS = [
+    [94.5, -11.2],
+    [141.5, 6.2],
+  ];
+
+  const state = {
+    catalog: null,
+    manifest: null,
+    map: null,
+    activeLayer: 'provinces',
+    selected: null,
+    hoveredId: null,
+    hoveredLayer: null,
+    searchMatches: [],
+    searchIndex: -1,
+  };
+
+  const layerMetaEl = document.getElementById('layer-meta');
+  const searchInput = document.getElementById('region-search');
+  const searchList = document.getElementById('region-results');
+  const resetViewBtn = document.getElementById('reset-view-btn');
+  const mapCanvasEl = document.getElementById('map-canvas');
+  const hoverTagEl = document.getElementById('map-hover-tag');
+  const mapStatusEl = document.getElementById('map-status');
+  const legSwatchEl = document.getElementById('leg-active-swatch');
+  const legLabelEl = document.getElementById('leg-active-label');
+  const inspTitleEl = document.getElementById('insp-title');
+  const inspSubEl = document.getElementById('insp-sub');
+  const inspCodeEl = document.getElementById('insp-code');
+  const inspMetaEl = document.getElementById('insp-meta');
+  const inspActionsEl = document.getElementById('insp-actions');
+  const copyStatusEl = document.getElementById('copy-status');
+  const layerButtons = [...document.querySelectorAll('[data-layer]')];
+
+  if (!mapCanvasEl) return;
+
+  function colorToRgb(raw, fallback) {
+    const val = (raw || '').trim();
+    if (val.charCodeAt(0) === 35) {
+      const h = val.slice(1);
+      if (h.length === 3) {
+        const rgb = [
+          parseInt(h[0] + h[0], 16),
+          parseInt(h[1] + h[1], 16),
+          parseInt(h[2] + h[2], 16),
+        ];
+        if (rgb.every(Number.isFinite)) return rgb;
+      } else if (h.length >= 6) {
+        const rgb = [
+          parseInt(h.slice(0, 2), 16),
+          parseInt(h.slice(2, 4), 16),
+          parseInt(h.slice(4, 6), 16),
+        ];
+        if (rgb.every(Number.isFinite)) return rgb;
+      }
+    }
+    const match = val.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+    if (match) {
+      const rgb = [Number(match[1]), Number(match[2]), Number(match[3])];
+      if (rgb.every(Number.isFinite)) return rgb;
+    }
+    return fallback;
+  }
+
+  function rgbaStr(rgb, alpha) {
+    return `rgba(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])}, ${alpha})`;
+  }
+
+  function rgbStr(rgb) {
+    return `rgb(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])})`;
+  }
+
+  function readThemeColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    const bg = colorToRgb(cs.getPropertyValue('--bg'), isDark ? [15, 20, 17] : [245, 246, 242]);
+    const plate = colorToRgb(cs.getPropertyValue('--plate'), isDark ? [23, 31, 26] : [233, 236, 229]);
+    const plate2 = colorToRgb(cs.getPropertyValue('--plate-2'), isDark ? [32, 43, 36] : [223, 228, 218]);
+    const ink = colorToRgb(cs.getPropertyValue('--ink'), isDark ? [236, 240, 234] : [20, 24, 26]);
+    const muted = colorToRgb(cs.getPropertyValue('--muted'), isDark ? [150, 163, 155] : [83, 91, 94]);
+    const ndvi = colorToRgb(cs.getPropertyValue('--ndvi'), isDark ? [92, 191, 142] : [38, 92, 71]);
+    const sar = colorToRgb(cs.getPropertyValue('--sar'), isDark ? [90, 165, 199] : [36, 81, 110]);
+    const nir = colorToRgb(cs.getPropertyValue('--nir'), isDark ? [226, 114, 125] : [158, 59, 75]);
+
+    return {
+      isDark,
+      ocean: rgbStr(plate2),
+      land: rgbStr(plate),
+      inlandWater: rgbaStr(plate2, 0.9),
+      intlBorder: rgbaStr(ink, isDark ? 0.24 : 0.22),
+      road: rgbaStr(ink, isDark ? 0.10 : 0.08),
+      placeText: rgbStr(muted),
+      placeHalo: rgbStr(plate),
+      provFill: rgbaStr(ndvi, isDark ? 0.14 : 0.10),
+      provFillHover: rgbaStr(ndvi, isDark ? 0.28 : 0.22),
+      provFillSelected: rgbaStr(nir, isDark ? 0.28 : 0.20),
+      provLine: rgbaStr(ndvi, isDark ? 0.72 : 0.68),
+      distFill: rgbaStr(sar, isDark ? 0.14 : 0.10),
+      distFillHover: rgbaStr(sar, isDark ? 0.28 : 0.22),
+      distFillSelected: rgbaStr(nir, isDark ? 0.28 : 0.20),
+      distLine: rgbaStr(sar, isDark ? 0.56 : 0.50),
+      distContextLine: rgbaStr(ink, isDark ? 0.34 : 0.28),
+      selectedLine: rgbStr(nir),
+      labelInk: rgbStr(ink),
+      labelHalo: rgbStr(bg),
+    };
+  }
+
+  function showMapStatus(msg) {
+    if (!mapStatusEl) return;
+    mapStatusEl.textContent = msg;
+    mapStatusEl.hidden = false;
+  }
+
+  function hideMapStatus() {
+    if (!mapStatusEl) return;
+    mapStatusEl.hidden = true;
+  }
+
+  function setCopyStatus(msg) {
+    if (!copyStatusEl) return;
+    if (!msg) {
+      copyStatusEl.textContent = '';
+      copyStatusEl.hidden = true;
+      return;
+    }
+    copyStatusEl.textContent = msg;
+    copyStatusEl.hidden = false;
+  }
+
+  async function copyText(text, label) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      setCopyStatus(`Copied ${label} to clipboard.`);
+    } catch {
+      setCopyStatus('Clipboard permission blocked. Use Open GeoJSON instead.');
+    }
+  }
+
+  function clearInspectorActions() {
+    while (inspActionsEl.firstChild) {
+      inspActionsEl.removeChild(inspActionsEl.firstChild);
+    }
+  }
+
+  function addMetaItem(label, value) {
+    const span = document.createElement('span');
+    span.textContent = `${label}: `;
+    const strong = document.createElement('strong');
+    strong.textContent = value;
+    span.appendChild(strong);
+    inspMetaEl.appendChild(span);
+  }
+
+  function makeActionButton(label, primary, onClick) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = primary ? 'btn-primary' : 'btn-secondary';
+    btn.textContent = label;
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
+  function makeActionLink(label, href) {
+    const a = document.createElement('a');
+    a.className = 'btn-secondary';
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = label;
+    return a;
+  }
+
+  function formatBbox(bbox) {
+    if (!Array.isArray(bbox) || bbox.length !== 4) return 'Unavailable';
+    return bbox.map((n) => Number(n).toFixed(3)).join(', ');
+  }
+
+  function fileNameFromPath(relPath, suffix) {
+    const base = String(relPath || '').split('/').pop() || 'boundary.geojson';
+    if (!suffix) return base;
+    const dot = base.lastIndexOf('.');
+    return dot > 0 ? `${base.slice(0, dot)}${suffix}${base.slice(dot)}` : `${base}${suffix}`;
+  }
+
+  async function downloadGeoJson(url, filename, btn) {
+    if (btn) btn.disabled = true;
+    setCopyStatus(`Downloading ${filename}...`);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = await res.arrayBuffer();
+      const blob = new Blob([buf], { type: 'application/geo+json' });
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
+      setCopyStatus(`Downloaded ${filename}.`);
+    } catch {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      setCopyStatus('Opened raw GeoJSON in a new tab.');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function renderDefaultInspector() {
+    const cat = state.catalog;
+    inspTitleEl.textContent = 'Select a province or kabupaten/kota';
+    inspSubEl.textContent = `Nationwide Quick Direct Fetch links (${cat ? cat.version : 'v2026.06'})`;
+    inspCodeEl.textContent = cat ? cat.crs : 'EPSG:4326';
+
+    while (inspMetaEl.firstChild) inspMetaEl.removeChild(inspMetaEl.firstChild);
+    const hint = document.createElement('span');
+    hint.textContent =
+      'Click any polygon on the map or search above to inspect its Kemendagri code, bounding box, and direct GeoJSON links.';
+    inspMetaEl.appendChild(hint);
+
+    clearInspectorActions();
+    setCopyStatus('');
+
+    if (!cat) return;
+    const rawBase = cat.rawBase;
+    const provUrl = `${rawBase}${cat.simplified.provinces}`;
+    const distUrl = `${rawBase}${cat.simplified.districts}`;
+
+    inspActionsEl.appendChild(
+      makeActionButton('Download Provinces (7.4 MB)', true, (ev) =>
+        downloadGeoJson(provUrl, fileNameFromPath(cat.simplified.provinces), ev.currentTarget),
+      ),
+    );
+    inspActionsEl.appendChild(
+      makeActionButton('Download Districts (13 MB)', false, (ev) =>
+        downloadGeoJson(distUrl, fileNameFromPath(cat.simplified.districts), ev.currentTarget),
+      ),
+    );
+    inspActionsEl.appendChild(
+      makeActionButton('Copy Provinces URL', false, () =>
+        copyText(provUrl, 'simplified provinces URL'),
+      ),
+    );
+    if (cat.releaseUrl) {
+      inspActionsEl.appendChild(makeActionLink('Official GPKG Release ↗', cat.releaseUrl));
+    }
+  }
+
+  function renderSelectedInspector(layer, item) {
+    const cat = state.catalog;
+    if (!cat || !item) {
+      renderDefaultInspector();
+      return;
+    }
+
+    const rawBase = cat.rawBase;
+    setCopyStatus('');
+    while (inspMetaEl.firstChild) inspMetaEl.removeChild(inspMetaEl.firstChild);
+    clearInspectorActions();
+
+    if (layer === 'provinces') {
+      const provUrl = `${rawBase}${item.provPath}`;
+      const withDistUrl = `${rawBase}${item.withDistPath}`;
+      const snippet = `import geopandas as gpd\ngdf = gpd.read_file("${withDistUrl}")`;
+
+      inspTitleEl.textContent = item.name;
+      inspSubEl.textContent = `Province · ${cat.version} High-Detail (~2.2 m)`;
+      inspCodeEl.textContent = `KDPPUM ${item.code}`;
+
+      addMetaItem('Districts', String(item.districts));
+      addMetaItem('WGS84 bbox', formatBbox(item.bbox));
+
+      inspActionsEl.appendChild(
+        makeActionButton('Download Province', true, (ev) =>
+          downloadGeoJson(provUrl, fileNameFromPath(item.provPath), ev.currentTarget),
+        ),
+      );
+      inspActionsEl.appendChild(
+        makeActionButton('Download With Districts', false, (ev) =>
+          downloadGeoJson(
+            withDistUrl,
+            fileNameFromPath(item.withDistPath, '_with_districts'),
+            ev.currentTarget,
+          ),
+        ),
+      );
+      inspActionsEl.appendChild(
+        makeActionButton('Copy URL', false, () =>
+          copyText(provUrl, `${item.name} GeoJSON URL`),
+        ),
+      );
+      inspActionsEl.appendChild(
+        makeActionButton('Copy Python snippet', false, () =>
+          copyText(snippet, 'GeoPandas snippet (with districts)'),
+        ),
+      );
+      return;
+    }
+
+    const distUrl = `${rawBase}${item.path}`;
+    const snippet = `import geopandas as gpd\ngdf = gpd.read_file("${distUrl}")`;
+
+    inspTitleEl.textContent = item.name;
+    inspSubEl.textContent = `${item.prov} · ${cat.version} High-Detail (~2.2 m)`;
+    inspCodeEl.textContent = `KDPKAB ${item.code}`;
+
+    addMetaItem('Province', `${item.prov} (${item.provCode})`);
+    addMetaItem('WGS84 bbox', formatBbox(item.bbox));
+
+    inspActionsEl.appendChild(
+      makeActionButton('Download GeoJSON', true, (ev) =>
+        downloadGeoJson(distUrl, fileNameFromPath(item.path), ev.currentTarget),
+      ),
+    );
+    inspActionsEl.appendChild(
+      makeActionButton('Copy URL', false, () =>
+        copyText(distUrl, `${item.name} GeoJSON URL`),
+      ),
+    );
+    inspActionsEl.appendChild(
+      makeActionButton('Copy Python snippet', false, () =>
+        copyText(snippet, `${item.name} GeoPandas snippet`),
+      ),
+    );
+  }
+
+  function findItem(layer, fid) {
+    if (!state.catalog) return null;
+    const list = layer === 'provinces' ? state.catalog.provinces : state.catalog.districts;
+    return list[fid - 1] && list[fid - 1].fid === fid
+      ? list[fid - 1]
+      : list.find((entry) => entry.fid === fid) || null;
+  }
+
+  function clearHover() {
+    if (state.map && state.hoveredId !== null && state.hoveredLayer) {
+      state.map.setFeatureState(
+        { source: 'indo', sourceLayer: state.hoveredLayer, id: state.hoveredId },
+        { hover: false },
+      );
+    }
+    state.hoveredId = null;
+    state.hoveredLayer = null;
+    if (hoverTagEl) {
+      hoverTagEl.hidden = true;
+      hoverTagEl.textContent = '';
+    }
+    if (state.map) {
+      state.map.getCanvas().style.cursor = '';
+    }
+  }
+
+  function clearSelectionState() {
+    if (state.map && state.selected) {
+      state.map.setFeatureState(
+        { source: 'indo', sourceLayer: state.selected.layer, id: state.selected.fid },
+        { selected: false },
+      );
+    }
+    state.selected = null;
+  }
+
+  function selectFeature(layer, fid, fitToBbox) {
+    const item = findItem(layer, fid);
+    if (!item) return;
+
+    if (state.activeLayer !== layer) {
+      setActiveLayer(layer, true);
+    }
+
+    clearSelectionState();
+    state.selected = { layer, fid };
+    if (state.map) {
+      state.map.setFeatureState(
+        { source: 'indo', sourceLayer: layer, id: fid },
+        { selected: true },
+      );
+      if (fitToBbox && Array.isArray(item.bbox) && item.bbox.length === 4) {
+        state.map.fitBounds(
+          [
+            [item.bbox[0], item.bbox[1]],
+            [item.bbox[2], item.bbox[3]],
+          ],
+          { padding: 48, duration: 500, maxZoom: layer === 'provinces' ? 8.5 : 10.5 },
+        );
+      }
+    }
+
+    renderSelectedInspector(layer, item);
+  }
+
+  function updateLayerVisibility() {
+    const map = state.map;
+    if (!map) return;
+    const isProv = state.activeLayer === 'provinces';
+    const provLayers = ['provinces-fill', 'provinces-line', 'provinces-label'];
+    const distLayers = [
+      'districts-fill',
+      'districts-line',
+      'provinces-context-line',
+      'provinces-context-label',
+      'districts-label',
+    ];
+
+    provLayers.forEach((id) => {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, 'visibility', isProv ? 'visible' : 'none');
+      }
+    });
+    distLayers.forEach((id) => {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, 'visibility', isProv ? 'none' : 'visible');
+      }
+    });
+  }
+
+  function setActiveLayer(nextLayer, keepSelection) {
+    state.activeLayer = nextLayer;
+    const isProv = nextLayer === 'provinces';
+
+    layerButtons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.layer === nextLayer));
+    });
+
+    if (layerMetaEl) {
+      layerMetaEl.textContent = isProv
+        ? '38 provinces · BIG 2026-06'
+        : '514 kabupaten/kota · BIG 2026-06';
+    }
+    if (legSwatchEl) {
+      legSwatchEl.classList.toggle('leg-sw-ndvi', isProv);
+      legSwatchEl.classList.toggle('leg-sw-sar', !isProv);
+    }
+    if (legLabelEl) {
+      legLabelEl.textContent = isProv ? 'Province boundary' : 'Kabupaten/kota boundary';
+    }
+
+    clearHover();
+    if (!keepSelection && state.selected && state.selected.layer !== nextLayer) {
+      clearSelectionState();
+      renderDefaultInspector();
+    }
+    updateLayerVisibility();
+  }
+
+  function buildLabelGeoJson(list) {
+    return {
+      type: 'FeatureCollection',
+      features: (list || [])
+        .filter((item) => Array.isArray(item.labelPt) && item.labelPt.length === 2)
+        .map((item) => ({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: item.labelPt },
+          properties: {
+            fid: item.fid,
+            name: item.name,
+            code: item.code,
+            area: Number(item.area || 0),
+          },
+        })),
+    };
+  }
+
+  function buildStyle(manifest, catalog, colors) {
+    const layersCfg = manifest.layers;
+    return {
+      version: 8,
+      glyphs: layersCfg.glyphs,
+      sources: {
+        basemap: {
+          type: 'vector',
+          url: `pmtiles://${layersCfg.basemap}`,
+          maxzoom: 9,
+          attribution: 'OpenStreetMap, Protomaps',
+        },
+        indo: {
+          type: 'vector',
+          url: `pmtiles://${layersCfg.boundaries}`,
+          maxzoom: 11,
+          attribution: 'Badan Informasi Geospasial (BIG) June 2026',
+        },
+        'provinces-labels': {
+          type: 'geojson',
+          data: buildLabelGeoJson(catalog ? catalog.provinces : []),
+        },
+        'districts-labels': {
+          type: 'geojson',
+          data: buildLabelGeoJson(catalog ? catalog.districts : []),
+        },
+      },
+      layers: [
+        {
+          id: 'bg-ocean',
+          type: 'background',
+          paint: { 'background-color': colors.ocean },
+        },
+        {
+          id: 'base-earth',
+          type: 'fill',
+          source: 'basemap',
+          'source-layer': 'earth',
+          paint: { 'fill-color': colors.land },
+        },
+        {
+          id: 'base-water',
+          type: 'fill',
+          source: 'basemap',
+          'source-layer': 'water',
+          paint: { 'fill-color': colors.inlandWater },
+        },
+        {
+          id: 'base-roads',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'roads',
+          minzoom: 7,
+          filter: ['in', ['get', 'kind'], ['literal', ['highway', 'major_road']]],
+          paint: {
+            'line-color': colors.road,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.5, 11, 1.2],
+          },
+        },
+        {
+          id: 'base-boundaries',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'boundaries',
+          filter: ['<=', ['get', 'kind_detail'], 2],
+          paint: {
+            'line-color': colors.intlBorder,
+            'line-width': 1,
+            'line-dasharray': [3, 2],
+          },
+        },
+        {
+          id: 'provinces-fill',
+          type: 'fill',
+          source: 'indo',
+          'source-layer': 'provinces',
+          layout: { visibility: 'visible' },
+          paint: {
+            'fill-color': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              colors.provFillSelected,
+              ['boolean', ['feature-state', 'hover'], false],
+              colors.provFillHover,
+              colors.provFill,
+            ],
+          },
+        },
+        {
+          id: 'provinces-line',
+          type: 'line',
+          source: 'indo',
+          'source-layer': 'provinces',
+          layout: { visibility: 'visible' },
+          paint: {
+            'line-color': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              colors.selectedLine,
+              colors.provLine,
+            ],
+            'line-width': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              2.2,
+              ['boolean', ['feature-state', 'hover'], false],
+              1.6,
+              1.0,
+            ],
+          },
+        },
+        {
+          id: 'districts-fill',
+          type: 'fill',
+          source: 'indo',
+          'source-layer': 'districts',
+          layout: { visibility: 'none' },
+          paint: {
+            'fill-color': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              colors.distFillSelected,
+              ['boolean', ['feature-state', 'hover'], false],
+              colors.distFillHover,
+              colors.distFill,
+            ],
+          },
+        },
+        {
+          id: 'districts-line',
+          type: 'line',
+          source: 'indo',
+          'source-layer': 'districts',
+          layout: { visibility: 'none' },
+          paint: {
+            'line-color': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              colors.selectedLine,
+              colors.distLine,
+            ],
+            'line-width': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              2.0,
+              ['boolean', ['feature-state', 'hover'], false],
+              1.4,
+              0.7,
+            ],
+          },
+        },
+        {
+          id: 'provinces-context-line',
+          type: 'line',
+          source: 'indo',
+          'source-layer': 'provinces',
+          layout: { visibility: 'none' },
+          paint: {
+            'line-color': colors.distContextLine,
+            'line-width': 1.2,
+          },
+        },
+        {
+          id: 'base-places-country',
+          type: 'symbol',
+          source: 'basemap',
+          'source-layer': 'places',
+          minzoom: 2,
+          maxzoom: 7.5,
+          filter: [
+            'all',
+            ['==', ['get', 'kind'], 'country'],
+            ['!=', ['get', 'name:en'], 'Indonesia'],
+            ['!=', ['get', 'name'], 'Indonesia'],
+          ],
+          layout: {
+            'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 2, 10, 6, 11.5],
+            'text-max-width': 8,
+          },
+          paint: {
+            'text-color': colors.placeText,
+            'text-halo-color': colors.placeHalo,
+            'text-halo-width': 1.2,
+          },
+        },
+        {
+          id: 'base-places-locality',
+          type: 'symbol',
+          source: 'basemap',
+          'source-layer': 'places',
+          minzoom: 8.5,
+          filter: ['==', ['get', 'kind'], 'locality'],
+          layout: {
+            'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 8.5, 9.5, 11, 11],
+            'text-max-width': 8,
+          },
+          paint: {
+            'text-color': colors.placeText,
+            'text-halo-color': colors.placeHalo,
+            'text-halo-width': 1.2,
+            'text-opacity': 0.65,
+          },
+        },
+        {
+          id: 'provinces-label',
+          type: 'symbol',
+          source: 'provinces-labels',
+          minzoom: 4.5,
+          layout: {
+            visibility: 'visible',
+            'symbol-placement': 'point',
+            'symbol-sort-key': ['*', -1, ['get', 'area']],
+            'text-field': ['get', 'name'],
+            'text-font': ['Noto Sans Medium'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 4.5, 9.5, 6.5, 11.5, 9, 13],
+            'text-padding': 8,
+            'text-allow-overlap': false,
+            'text-max-width': 9,
+          },
+          paint: {
+            'text-color': colors.labelInk,
+            'text-halo-color': colors.labelHalo,
+            'text-halo-width': 1.4,
+          },
+        },
+        {
+          id: 'provinces-context-label',
+          type: 'symbol',
+          source: 'provinces-labels',
+          minzoom: 4.5,
+          maxzoom: 7.0,
+          layout: {
+            visibility: 'none',
+            'symbol-placement': 'point',
+            'symbol-sort-key': ['*', -1, ['get', 'area']],
+            'text-field': ['upcase', ['get', 'name']],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 4.5, 8.5, 6.8, 10.5],
+            'text-padding': 8,
+            'text-allow-overlap': false,
+            'text-max-width': 9,
+          },
+          paint: {
+            'text-color': colors.placeText,
+            'text-halo-color': colors.placeHalo,
+            'text-halo-width': 1.2,
+            'text-opacity': ['interpolate', ['linear'], ['zoom'], 6.4, 0.85, 7.0, 0],
+          },
+        },
+        {
+          id: 'districts-label',
+          type: 'symbol',
+          source: 'districts-labels',
+          minzoom: 7.0,
+          layout: {
+            visibility: 'none',
+            'symbol-placement': 'point',
+            'symbol-sort-key': ['*', -1, ['get', 'area']],
+            'text-field': ['get', 'name'],
+            'text-font': ['Noto Sans Medium'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 7.0, 9.5, 9.5, 11.5, 11.5, 12.5],
+            'text-padding': 6,
+            'text-allow-overlap': false,
+            'text-max-width': 9,
+          },
+          paint: {
+            'text-color': colors.labelInk,
+            'text-halo-color': colors.labelHalo,
+            'text-halo-width': 1.3,
+          },
+        },
+      ],
+    };
+  }
+
+  function applyMapTheme() {
+    const map = state.map;
+    if (!map || !map.isStyleLoaded()) return;
+    const c = readThemeColors();
+
+    map.setPaintProperty('bg-ocean', 'background-color', c.ocean);
+    map.setPaintProperty('base-earth', 'fill-color', c.land);
+    map.setPaintProperty('base-water', 'fill-color', c.inlandWater);
+    map.setPaintProperty('base-roads', 'line-color', c.road);
+    map.setPaintProperty('base-boundaries', 'line-color', c.intlBorder);
+    map.setPaintProperty('base-places-country', 'text-color', c.placeText);
+    map.setPaintProperty('base-places-country', 'text-halo-color', c.placeHalo);
+    map.setPaintProperty('base-places-locality', 'text-color', c.placeText);
+    map.setPaintProperty('base-places-locality', 'text-halo-color', c.placeHalo);
+
+    map.setPaintProperty('provinces-fill', 'fill-color', [
+      'case',
+      ['boolean', ['feature-state', 'selected'], false],
+      c.provFillSelected,
+      ['boolean', ['feature-state', 'hover'], false],
+      c.provFillHover,
+      c.provFill,
+    ]);
+    map.setPaintProperty('provinces-line', 'line-color', [
+      'case',
+      ['boolean', ['feature-state', 'selected'], false],
+      c.selectedLine,
+      c.provLine,
+    ]);
+    map.setPaintProperty('provinces-label', 'text-color', c.labelInk);
+    map.setPaintProperty('provinces-label', 'text-halo-color', c.labelHalo);
+    map.setPaintProperty('provinces-context-label', 'text-color', c.placeText);
+    map.setPaintProperty('provinces-context-label', 'text-halo-color', c.placeHalo);
+
+    map.setPaintProperty('districts-fill', 'fill-color', [
+      'case',
+      ['boolean', ['feature-state', 'selected'], false],
+      c.distFillSelected,
+      ['boolean', ['feature-state', 'hover'], false],
+      c.distFillHover,
+      c.distFill,
+    ]);
+    map.setPaintProperty('districts-line', 'line-color', [
+      'case',
+      ['boolean', ['feature-state', 'selected'], false],
+      c.selectedLine,
+      c.distLine,
+    ]);
+    map.setPaintProperty('provinces-context-line', 'line-color', c.distContextLine);
+    map.setPaintProperty('districts-label', 'text-color', c.labelInk);
+    map.setPaintProperty('districts-label', 'text-halo-color', c.labelHalo);
+  }
+
+  function closeSearchResults() {
+    state.searchMatches = [];
+    state.searchIndex = -1;
+    if (searchList) {
+      searchList.hidden = true;
+      while (searchList.firstChild) searchList.removeChild(searchList.firstChild);
+    }
+  }
+
+  function renderSearchResults(query) {
+    if (!state.catalog || !searchList) return;
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      closeSearchResults();
+      return;
+    }
+
+    const matches = [];
+    for (const p of state.catalog.provinces) {
+      if (p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q)) {
+        matches.push({ layer: 'provinces', fid: p.fid, title: p.name, meta: `Prov · ${p.code}` });
+      }
+    }
+    for (const d of state.catalog.districts) {
+      if (
+        d.name.toLowerCase().includes(q) ||
+        d.code.toLowerCase().includes(q) ||
+        d.prov.toLowerCase().includes(q)
+      ) {
+        matches.push({
+          layer: 'districts',
+          fid: d.fid,
+          title: `${d.name} (${d.prov})`,
+          meta: `Kab/Kota · ${d.code}`,
+        });
+      }
+    }
+
+    state.searchMatches = matches.slice(0, 8);
+    state.searchIndex = state.searchMatches.length ? 0 : -1;
+    while (searchList.firstChild) searchList.removeChild(searchList.firstChild);
+
+    if (state.searchMatches.length === 0) {
+      searchList.hidden = true;
+      return;
+    }
+
+    state.searchMatches.forEach((m, idx) => {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'map-search-opt';
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', String(idx === state.searchIndex));
+
+      const titleSpan = document.createElement('span');
+      titleSpan.textContent = m.title;
+      const metaSpan = document.createElement('span');
+      metaSpan.className = 'map-search-meta';
+      metaSpan.textContent = m.meta;
+
+      btn.appendChild(titleSpan);
+      btn.appendChild(metaSpan);
+      btn.addEventListener('click', () => {
+        searchInput.value = m.title;
+        closeSearchResults();
+        selectFeature(m.layer, m.fid, true);
+      });
+      li.appendChild(btn);
+      searchList.appendChild(li);
+    });
+    searchList.hidden = false;
+  }
+
+  function updateSearchHighlight() {
+    if (!searchList) return;
+    const opts = searchList.querySelectorAll('.map-search-opt');
+    opts.forEach((opt, idx) => {
+      opt.setAttribute('aria-selected', String(idx === state.searchIndex));
+    });
+  }
+
+  function wireMapEvents(map) {
+    map.on('load', () => {
+      hideMapStatus();
+      updateLayerVisibility();
+    });
+
+    map.on('error', (ev) => {
+      if (ev && ev.error && !map.loaded()) {
+        showMapStatus('Vector tiles could not load. Check network access or R2 availability.');
+      }
+    });
+
+    map.on('mousemove', (ev) => {
+      const targetLayer = state.activeLayer === 'provinces' ? 'provinces-fill' : 'districts-fill';
+      const sourceLayer = state.activeLayer;
+      if (!map.getLayer(targetLayer)) return;
+
+      const hits = map.queryRenderedFeatures(ev.point, { layers: [targetLayer] });
+      if (!hits.length) {
+        clearHover();
+        return;
+      }
+
+      const feat = hits[0];
+      const fid = feat.id != null ? Number(feat.id) : Number(feat.properties && feat.properties.fid);
+      if (!Number.isFinite(fid)) {
+        clearHover();
+        return;
+      }
+
+      if (state.hoveredId !== fid || state.hoveredLayer !== sourceLayer) {
+        clearHover();
+        state.hoveredId = fid;
+        state.hoveredLayer = sourceLayer;
+        map.setFeatureState({ source: 'indo', sourceLayer, id: fid }, { hover: true });
+      }
+
+      map.getCanvas().style.cursor = 'pointer';
+      if (hoverTagEl) {
+        const props = feat.properties || {};
+        hoverTagEl.textContent =
+          sourceLayer === 'provinces'
+            ? `${props.WADMPR || ''} · KDPPUM ${props.KDPPUM || ''}`
+            : `${props.WADMKK || ''}, ${props.WADMPR || ''} · ${props.KDPKAB || ''}`;
+        hoverTagEl.hidden = false;
+      }
+    });
+
+    map.on('mouseleave', 'provinces-fill', clearHover);
+    map.on('mouseleave', 'districts-fill', clearHover);
+
+    map.on('click', (ev) => {
+      const targetLayer = state.activeLayer === 'provinces' ? 'provinces-fill' : 'districts-fill';
+      if (!map.getLayer(targetLayer)) return;
+      const hits = map.queryRenderedFeatures(ev.point, { layers: [targetLayer] });
+      if (!hits.length) return;
+      const feat = hits[0];
+      const fid = feat.id != null ? Number(feat.id) : Number(feat.properties && feat.properties.fid);
+      if (Number.isFinite(fid)) {
+        selectFeature(state.activeLayer, fid, false);
+      }
+    });
+  }
+
+  function wireControls() {
+    layerButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextLayer = btn.dataset.layer;
+        if (nextLayer && nextLayer !== state.activeLayer) {
+          setActiveLayer(nextLayer, false);
+        }
+      });
+    });
+
+    if (resetViewBtn) {
+      resetViewBtn.addEventListener('click', () => {
+        if (state.map) {
+          state.map.fitBounds(INDONESIA_BOUNDS, { padding: 24, duration: 450 });
+        }
+      });
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        renderSearchResults(searchInput.value);
+      });
+
+      searchInput.addEventListener('keydown', (ev) => {
+        if (!state.searchMatches.length) return;
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          state.searchIndex = (state.searchIndex + 1) % state.searchMatches.length;
+          updateSearchHighlight();
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          state.searchIndex =
+            (state.searchIndex - 1 + state.searchMatches.length) % state.searchMatches.length;
+          updateSearchHighlight();
+        } else if (ev.key === 'Enter' && state.searchIndex >= 0) {
+          ev.preventDefault();
+          const chosen = state.searchMatches[state.searchIndex];
+          searchInput.value = chosen.title;
+          closeSearchResults();
+          selectFeature(chosen.layer, chosen.fid, true);
+        } else if (ev.key === 'Escape') {
+          closeSearchResults();
+        }
+      });
+
+      document.addEventListener('click', (ev) => {
+        if (ev.target !== searchInput && searchList && !searchList.contains(ev.target)) {
+          closeSearchResults();
+        }
+      });
+    }
+
+    window.addEventListener('dmxsan:themechange', applyMapTheme);
+  }
+
+  async function init() {
+    wireControls();
+
+    try {
+      const [catRes, manRes] = await Promise.all([
+        fetch('./catalog.min.json'),
+        fetch('./manifest.json'),
+      ]);
+      if (!catRes.ok || !manRes.ok) {
+        throw new Error('Failed to load boundary metadata.');
+      }
+      state.catalog = await catRes.json();
+      state.manifest = await manRes.json();
+      renderDefaultInspector();
+    } catch {
+      showMapStatus('Could not load boundary metadata. Refresh to retry.');
+      return;
+    }
+
+    if (typeof maplibregl === 'undefined' || typeof pmtiles === 'undefined') {
+      showMapStatus('Map libraries failed to initialize.');
+      return;
+    }
+
+    maplibregl.setWorkerUrl('../assets/vendor/maplibre-gl-csp-worker.js');
+    const protocol = new pmtiles.Protocol();
+    maplibregl.addProtocol('pmtiles', protocol.tile);
+
+    try {
+      const map = new maplibregl.Map({
+        container: 'map-canvas',
+        style: buildStyle(state.manifest, state.catalog, readThemeColors()),
+        bounds: INDONESIA_BOUNDS,
+        fitBoundsOptions: { padding: 24 },
+        minZoom: 2,
+        maxZoom: 12,
+        attributionControl: false,
+      });
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+      state.map = map;
+      wireMapEvents(map);
+    } catch {
+      showMapStatus('WebGL is unavailable in this browser. Direct links remain available below.');
+    }
+  }
+
+  init();
+})();

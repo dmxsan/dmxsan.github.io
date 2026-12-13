@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Indonesia Administrative Boundaries | XLab</title>
+    <meta
+      name="description"
+      content="Interactive vector map viewer for official BIG June 2026 Indonesian administrative boundaries across 38 provinces and 514 kabupaten/kota."
+    />
+    <meta name="author" content="Dimas Maulana Ichsan" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://lab.dmxsan.dev/indo-boundaries/" />
+    <meta name="theme-color" content="#F5F6F2" />
+    <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/inter-latin-wght-normal.woff2" crossorigin="anonymous" />
+    <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/geist-mono-latin-wght-normal.woff2" crossorigin="anonymous" />
+    <link rel="icon" href="../favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="../favicon-48x48.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="../favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+    <link rel="alternate" type="text/plain" title="LLMs Index" href="../llms.txt" />
+    <meta property="og:site_name" content="XLab by dmxsan.dev" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Indonesia Administrative Boundaries | XLab" />
+    <meta
+      property="og:description"
+      content="Interactive vector map viewer for official BIG June 2026 Indonesian administrative boundaries across 38 provinces and 514 kabupaten/kota."
+    />
+    <meta property="og:url" content="https://lab.dmxsan.dev/indo-boundaries/" />
+    <meta property="og:image" content="https://lab.dmxsan.dev/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Indonesia Administrative Boundaries interactive viewer on XLab by dmxsan.dev"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Indonesia Administrative Boundaries | XLab" />
+    <meta
+      name="twitter:description"
+      content="Interactive vector map viewer for official BIG June 2026 Indonesian administrative boundaries across 38 provinces and 514 kabupaten/kota."
+    />
+    <meta name="twitter:image" content="https://lab.dmxsan.dev/assets/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Indonesia Administrative Boundaries interactive viewer on XLab by dmxsan.dev"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://dmxsan.dev/#person",
+            "name": "Dimas Maulana Ichsan",
+            "alternateName": ["dmxsan"],
+            "url": "https://dmxsan.dev/",
+            "email": "mailto:hello@dmxsan.dev",
+            "image": "https://dmxsan.dev/icon-512.png",
+            "jobTitle": "Remote Sensing, GIS & GeoAI",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Yogyakarta",
+              "addressCountry": "ID"
+            },
+            "alumniOf": {
+              "@type": "CollegeOrUniversity",
+              "name": "Universitas Gadjah Mada",
+              "sameAs": "https://ugm.ac.id/"
+            },
+            "sameAs": [
+              "https://dmxsan.dev/",
+              "https://lab.dmxsan.dev/",
+              "https://github.com/dmxsan",
+              "https://www.linkedin.com/in/dimasmaulanaichsan/",
+              "https://orcid.org/0009-0002-5026-4242",
+              "https://www.kaggle.com/dimskeee",
+              "https://huggingface.co/dmxsan",
+              "https://medium.com/@dmxsan",
+              "https://x.com/dmxsan_"
+            ],
+            "knowsAbout": [
+              "Remote Sensing",
+              "Earth Observation",
+              "Geographic Information Systems (GIS)",
+              "GeoAI",
+              "Deep Learning",
+              "Spatial Engineering"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://lab.dmxsan.dev/#website",
+            "name": "XLab by dmxsan.dev",
+            "url": "https://lab.dmxsan.dev/",
+            "publisher": { "@id": "https://dmxsan.dev/#person" }
+          },
+          {
+            "@type": "Dataset",
+            "@id": "https://lab.dmxsan.dev/indo-boundaries/#experiment",
+            "name": "Indonesia Administrative Boundaries Interactive Viewer",
+            "description": "Interactive vector map explorer for BIG June 2026 Indonesian provinces (38) and kabupaten/kota (514) with Kemendagri codes and direct GeoJSON links.",
+            "url": "https://lab.dmxsan.dev/indo-boundaries/",
+            "sameAs": "https://github.com/dmxsan/indonesia-admin-boundaries",
+            "version": "v2026.06",
+            "spatialCoverage": "Indonesia (38 Provinces, 514 Kabupaten/Kota)",
+            "temporalCoverage": "2026-06",
+            "license": "https://github.com/dmxsan/indonesia-admin-boundaries/blob/main/LICENSE",
+            "creator": { "@id": "https://dmxsan.dev/#person" },
+            "publisher": { "@id": "https://dmxsan.dev/#person" },
+            "isPartOf": { "@id": "https://lab.dmxsan.dev/#website" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "XLab",
+                "url": "https://lab.dmxsan.dev/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Indonesia Administrative Boundaries",
+                "url": "https://lab.dmxsan.dev/indo-boundaries/"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <script src="../assets/theme-boot.js"></script>
+    <link rel="stylesheet" href="../assets/styles.css" />
+    <link rel="stylesheet" href="../assets/vendor/maplibre-gl.css" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <div class="shell">
+      <div class="site-frame">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <a href="../" class="brand-mark">
+          <svg width="18" height="18" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="10" height="10" rx="1.8" fill="var(--nir)" />
+            <rect x="27" y="2" width="10" height="10" rx="1.8" fill="var(--line)" />
+            <rect x="52" y="2" width="10" height="10" rx="1.8" fill="var(--nir)" />
+            <rect x="14.5" y="14.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+            <rect x="39.5" y="14.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+            <rect x="2" y="27" width="10" height="10" rx="1.8" fill="var(--line)" />
+            <rect x="27" y="27" width="10" height="10" rx="1.8" fill="var(--nir)" />
+            <rect x="52" y="27" width="10" height="10" rx="1.8" fill="var(--line)" />
+            <rect x="14.5" y="39.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+            <rect x="39.5" y="39.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+            <rect x="2" y="52" width="10" height="10" rx="1.8" fill="var(--nir)" />
+            <rect x="27" y="52" width="10" height="10" rx="1.8" fill="var(--line)" />
+            <rect x="52" y="52" width="10" height="10" rx="1.8" fill="var(--nir)" />
+          </svg>
+          <span><span class="brand-x">X</span>Lab</span>
+        </a>
+        <span class="brand-by">
+          by <a href="https://dmxsan.dev">dmxsan.dev</a>
+        </span>
+      </div>
+
+      <div class="top-right">
+        <button
+          type="button"
+          class="theme-toggle"
+          data-theme-toggle
+          data-light-label="Light EO"
+          data-dark-label="Dark Forest"
+          aria-pressed="false"
+          aria-label="Dark Forest palette"
+          title="Switch palette to Dark Forest"
+        >
+          <svg
+            class="theme-toggle-icon only-light"
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="8" cy="8" r="3" />
+            <path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9" />
+          </svg>
+          <svg
+            class="theme-toggle-icon only-dark"
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M13.4 9.7A5.5 5.5 0 0 1 6.3 2.6a5.5 5.5 0 1 0 7.1 7.1Z" />
+          </svg>
+          <span class="theme-toggle-labels">
+            <span class="only-light">Light EO</span>
+            <span class="only-dark">Dark Forest</span>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main-content" class="bench" tabindex="-1">
+      <div class="crumb-row">
+        <a href="../" class="back-link">← All experiments</a>
+        <span class="status-badge is-demo"><span class="status-dot" aria-hidden="true"></span>DEMO</span>
+      </div>
+
+      <div class="head-row">
+        <div>
+          <h1 class="page-h1">Indonesia Administrative Boundaries</h1>
+          <p class="page-sub">
+            Which official BIG June 2026 polygon and Kemendagri code match your area of interest?
+            Click any province or kabupaten/kota to inspect codes and copy direct GeoJSON links.
+          </p>
+        </div>
+
+        <div class="head-actions">
+          <a
+            href="https://dmxsan.dev/projects/indonesia-admin-boundaries/"
+            class="btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Project write-up ↗
+          </a>
+          <a
+            href="https://github.com/dmxsan/indonesia-admin-boundaries/releases/tag/v2026.06"
+            class="btn-secondary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Release v2026.06 ↗
+          </a>
+        </div>
+      </div>
+
+      <section class="lab-frame" aria-label="Interactive boundary viewer">
+        <div class="inst-head">
+          <span class="inst-title">Boundary Explorer</span>
+          <span class="inst-sub" id="layer-meta">38 provinces · BIG 2026-06</span>
+        </div>
+
+        <div class="map-toolbar">
+          <div class="seg-bar" role="group" aria-label="Boundary level">
+            <button type="button" data-layer="provinces" aria-pressed="true">Provinces (38)</button>
+            <button type="button" data-layer="districts" aria-pressed="false">Kabupaten &amp; Kota (514)</button>
+          </div>
+
+          <div class="map-search-wrap">
+            <input
+              type="search"
+              id="region-search"
+              class="map-search-input"
+              placeholder="Jump to province, kabupaten, or code..."
+              aria-label="Jump to province, kabupaten, or Kemendagri code"
+              autocomplete="off"
+            />
+            <ul
+              id="region-results"
+              class="map-search-list"
+              role="listbox"
+              aria-label="Matching administrative regions"
+              hidden
+            ></ul>
+          </div>
+
+          <button type="button" id="reset-view-btn" class="btn-secondary">Reset view</button>
+        </div>
+
+        <div class="map-stage">
+          <div id="map-canvas" aria-label="Interactive vector map of Indonesian administrative boundaries"></div>
+          <span class="map-hover-tag" id="map-hover-tag" hidden></span>
+          <div class="map-status" id="map-status">Loading vector tiles...</div>
+        </div>
+
+        <div class="lab-foot-row">
+          <div class="leg-items">
+            <span class="leg-item"><span class="leg-sw leg-sw-ndvi" id="leg-active-swatch"></span><span id="leg-active-label">Province boundary</span></span>
+            <span class="leg-item"><span class="leg-sw leg-sw-nir"></span>Selected region</span>
+            <span class="leg-item"><span class="leg-sw leg-sw-plate"></span>Muted basemap</span>
+          </div>
+        </div>
+
+        <div class="map-inspector" id="region-inspector" aria-live="polite">
+          <div class="inspector-head">
+            <div>
+              <h2 class="inspector-title" id="insp-title">Select a province or kabupaten/kota</h2>
+              <p class="inspector-sub" id="insp-sub">Nationwide Quick Direct Fetch links (v2026.06)</p>
+            </div>
+            <span class="code-pill" id="insp-code">EPSG:4326</span>
+          </div>
+
+          <div class="inspector-meta" id="insp-meta">
+            <span>Click any polygon on the map or search above to inspect its Kemendagri code, bounding box, and direct GeoJSON links.</span>
+          </div>
+
+          <div class="inspector-actions" id="insp-actions"></div>
+          <p class="copy-status" id="copy-status" role="status" aria-live="polite" hidden></p>
+        </div>
+      </section>
+
+      <section class="read-guide" aria-label="How to read this">
+        <h2>How to read this</h2>
+        <p>
+          Switch between <strong>Provinces (38)</strong> and <strong>Kabupaten &amp; Kota (514)</strong>
+          above the map, or type a name or Kemendagri code (for example <strong>15</strong> or
+          <strong>34.71</strong>) to jump straight to a region.
+        </p>
+        <p>
+          Click any polygon to read its official code and WGS84 bounding box, then copy its pinned
+          <strong>v2026.06</strong> High-Detail GeoJSON URL (~2.2 m) or one-line Python fetch snippet.
+        </p>
+      </section>
+
+      <section class="key-stats" aria-label="Key numbers">
+        <div class="key-stat">
+          <span class="key-stat-label">Provinces</span>
+          <strong class="key-stat-value">38</strong>
+          <span class="key-stat-note">Official BIG 2026 coverage</span>
+        </div>
+        <div class="key-stat">
+          <span class="key-stat-label">Kabupaten &amp; Kota</span>
+          <strong class="key-stat-value">514</strong>
+          <span class="key-stat-note">21 maritime null rows excluded</span>
+        </div>
+        <div class="key-stat">
+          <span class="key-stat-label">Source edition</span>
+          <strong class="key-stat-value">BIG 2026-06</strong>
+          <span class="key-stat-note">EPSG:4326, non-commercial</span>
+        </div>
+      </section>
+
+      <details id="method-limits" class="disclosure">
+        <summary>Method, data tiers, and limits</summary>
+        <div class="disclosure-body">
+          <p class="panel-hint">
+            Vector tiles are compiled with <strong>tippecanoe</strong> (zooms 2 to 11) from the
+            High-Detail (<code>2e-05°</code>, ~2.2 m) coverage-cleaned GeoJSON outputs of
+            <strong>Badan Informasi Geospasial (BIG)</strong> June 2026
+            (<code>TASWIL5000020260612KABKOTA</code>, Edisi Tahun 2026 Semester 1) and served as a
+            single PMTiles archive from Cloudflare R2 alongside a muted Southeast Asia OpenStreetMap
+            / Natural Earth context basemap.
+          </p>
+          <p class="panel-hint">
+            <strong>Resolution tiers:</strong> The interactive map streams vector tiles for fast
+            browsing, while inspector links point to pinned <code>v2026.06</code> High-Detail
+            split GeoJSON files (&lt;= 14.09 MB each) or nationwide Simplified GeoJSON files
+            (<code>0.001°</code>, ~111 m). For exact area accounting or sub-meter coastline audits,
+            download the Official Unsimplified (<code>0°</code>) GeoPackage release archive.
+          </p>
+          <p class="panel-hint">
+            <strong>Known limits and omissions:</strong> Twenty-one non-district maritime and water
+            features with null <code>WADMKK</code> were dropped during pipeline ingestion. Official
+            BPS statistical code fields (<code>KDPBPS</code> and <code>KDBBPS</code>) are null across
+            all records in BIG June 2026 and are omitted from the inspector. Per BIG policy, these
+            indicative boundaries are for non-commercial, educational, research, and software
+            development use with attribution and cannot serve as a legal boundary reference. Full
+            pipeline notes live in the
+            <a href="https://dmxsan.dev/projects/indonesia-admin-boundaries/" target="_blank" rel="noopener noreferrer">project write-up ↗</a>.
+          </p>
+        </div>
+      </details>
+    </main>
+
+    <footer class="foot">
+      <span>XLab · Geospatial &amp; GeoAI</span>
+      <div class="foot-links">
+        <a href="https://dmxsan.dev">Portfolio</a>
+        <a href="https://github.com/dmxsan" target="_blank" rel="me noopener noreferrer">GitHub</a>
+        <a href="https://www.linkedin.com/in/dimasmaulanaichsan/" target="_blank" rel="me noopener noreferrer">LinkedIn</a>
+        <a href="mailto:hello@dmxsan.dev">Email</a>
+      </div>
+    </footer>
+      </div>
+    </div>
+
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/vendor/maplibre-gl-csp.js"></script>
+    <script src="../assets/vendor/pmtiles.js"></script>
+    <script src="./viewer.js"></script>
+  </body>
+</html>

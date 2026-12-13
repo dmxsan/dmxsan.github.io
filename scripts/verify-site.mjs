@@ -29,8 +29,18 @@ const REQUIRED_FILES = [
   'assets/fonts/inter-latin-ext-wght-normal.woff2',
   'assets/fonts/geist-mono-latin-wght-normal.woff2',
   'assets/fonts/geist-mono-latin-ext-wght-normal.woff2',
+  'assets/vendor/maplibre-gl-csp.js',
+  'assets/vendor/maplibre-gl-csp-worker.js',
+  'assets/vendor/maplibre-gl.css',
+  'assets/vendor/pmtiles.js',
+  'lab-sources.json',
+  'scripts/sync-lab.mjs',
   'deforestation/index.html',
   'deforestation/bench.js',
+  'indo-boundaries/index.html',
+  'indo-boundaries/viewer.js',
+  'indo-boundaries/catalog.min.json',
+  'indo-boundaries/manifest.json',
 ];
 
 const REQUIRED_TOKENS = [
@@ -56,6 +66,7 @@ const TEXT_EXTENSIONS = new Set([
   '.css',
   '.js',
   '.mjs',
+  '.json',
   '.svg',
   '.xml',
   '.txt',
@@ -243,17 +254,18 @@ async function checkUtf8AndEditorialRestraint(allFiles) {
     }
 
     const lines = text.split(/\r?\n/);
+    const isVendor = rel.startsWith('assets/vendor/');
     let inStylesTokenBlock = false;
 
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
       const lineNo = i + 1;
 
-      if (line.includes('\u2014')) {
+      if (!isVendor && line.includes('\u2014')) {
         errors.push(`${rel}:${lineNo} contains forbidden em-dash character (U+2014).`);
       }
 
-      if (!SOURCE_EXTENSIONS.has(ext) || rel.startsWith('scripts/')) continue;
+      if (isVendor || !SOURCE_EXTENSIONS.has(ext) || rel.startsWith('scripts/')) continue;
 
       if (PILL_RADIUS_RE.test(line)) {
         errors.push(`${rel}:${lineNo} contains forbidden pill radius (999px/9999px).`);
@@ -720,7 +732,76 @@ async function checkIndexCardRestraint() {
   });
 
   if (errors.length) return errors;
-  return `verified index card restraint (${cardMatches.length} entry, maturity badge + uniform neutral tags)`;
+  return `verified index card restraint (${cardMatches.length} ${cardMatches.length === 1 ? 'entry' : 'entries'}, maturity badge + uniform neutral tags)`;
+}
+
+async function checkLabManifestAndBoundaries() {
+  const errors = [];
+
+  for (const rel of ['lab-sources.json', 'indo-boundaries/manifest.json', 'indo-boundaries/catalog.min.json']) {
+    try {
+      JSON.parse(await fs.readFile(path.join(ROOT_DIR, rel), 'utf8'));
+    } catch (err) {
+      errors.push(`${rel}: invalid JSON (${err.message}).`);
+    }
+  }
+
+  if (errors.length === 0) {
+    const manifest = JSON.parse(
+      await fs.readFile(path.join(ROOT_DIR, 'indo-boundaries/manifest.json'), 'utf8'),
+    );
+    const catalog = JSON.parse(
+      await fs.readFile(path.join(ROOT_DIR, 'indo-boundaries/catalog.min.json'), 'utf8'),
+    );
+
+    if (!Array.isArray(catalog.provinces) || catalog.provinces.length !== 38) {
+      errors.push(`indo-boundaries/catalog.min.json: expected 38 provinces, got ${catalog.provinces?.length}.`);
+    } else {
+      for (const p of catalog.provinces) {
+        if (!Array.isArray(p.labelPt) || p.labelPt.length !== 2 || !p.labelPt.every(Number.isFinite) || !(p.area > 0)) {
+          errors.push(`indo-boundaries/catalog.min.json: invalid labelPt/area for province ${p.name}.`);
+          break;
+        }
+      }
+    }
+    if (!Array.isArray(catalog.districts) || catalog.districts.length !== 514) {
+      errors.push(`indo-boundaries/catalog.min.json: expected 514 districts, got ${catalog.districts?.length}.`);
+    } else {
+      for (const d of catalog.districts) {
+        if (!Array.isArray(d.labelPt) || d.labelPt.length !== 2 || !d.labelPt.every(Number.isFinite) || !(d.area > 0)) {
+          errors.push(`indo-boundaries/catalog.min.json: invalid labelPt/area for district ${d.name}.`);
+          break;
+        }
+      }
+    }
+
+    for (const ref of Object.values(manifest.assets || {})) {
+      if (typeof ref === 'string') {
+        const resolved = resolveLocalPath(path.join(ROOT_DIR, 'indo-boundaries/manifest.json'), ref);
+        if (!resolved || !(await resolveTargetExists(resolved, ref))) {
+          errors.push(`indo-boundaries/manifest.json: broken local asset "${ref}".`);
+        }
+      }
+    }
+  }
+
+  const boundHtml = await fs.readFile(path.join(ROOT_DIR, 'indo-boundaries/index.html'), 'utf8');
+  if (/\bsandbox\b/i.test(boundHtml)) {
+    errors.push('indo-boundaries/index.html: honest-labeling violation, must not contain "sandbox".');
+  }
+  if (!boundHtml.includes('DEMO')) {
+    errors.push('indo-boundaries/index.html: missing DEMO capability badge.');
+  }
+
+  for (const expRel of ['indo-boundaries/index.html', 'deforestation/index.html']) {
+    const expHtml = await fs.readFile(path.join(ROOT_DIR, expRel), 'utf8');
+    if (expHtml.includes('class="open-work"') || /<h2>\s*Open Work\s*<\/h2>/i.test(expHtml)) {
+      errors.push(`${expRel}: must keep open-work/roadmap checklists internal (do not render public Open Work).`);
+    }
+  }
+
+  if (errors.length) return errors;
+  return 'verified lab-sources.json, boundaries manifest/catalog (38 provinces, 514 districts, labelPt/area), DEMO labeling, and no public Open Work';
 }
 
 async function main() {
@@ -738,6 +819,7 @@ async function main() {
     ['JS & inline script compilation', () => checkJavascriptAndInlineScripts(allFiles, htmlFiles)],
     ['Deforestation prototype & labeling', () => checkDeforestationPrototype()],
     ['Index card restraint', () => checkIndexCardRestraint()],
+    ['Lab manifest & boundaries viewer', () => checkLabManifestAndBoundaries()],
   ];
 
   const failures = [];

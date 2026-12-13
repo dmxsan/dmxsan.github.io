@@ -115,6 +115,12 @@
                   "position": 1,
                   "name": "Automatic Deforestation Detection",
                   "url": "https://lab.dmxsan.dev/deforestation/"
+                },
+                {
+                  "@type": "ListItem",
+                  "position": 2,
+                  "name": "Indonesia Administrative Boundaries",
+                  "url": "https://lab.dmxsan.dev/indo-boundaries/"
                 }
               ]
             }
@@ -230,6 +236,11 @@
           </div>
           <ul class="updates">
             <li>
+              <span class="u-date">2026-12-13</span>
+              <a href="./indo-boundaries/" class="u-link">Indonesia Administrative Boundaries</a>
+              <span class="u-note">Added PMTiles vector boundary explorer across 38 provinces and 514 kabupaten/kota.</span>
+            </li>
+            <li>
               <span class="u-date">2026-11-21</span>
               <a href="./deforestation/" class="u-link">Automatic Deforestation Detection</a>
               <span class="u-note">Added U-Net training inspector and confidence cutoff preview.</span>
@@ -241,7 +252,7 @@
       <section aria-label="Experiments">
         <div class="sec-head">
           <h2 class="sec-title">Experiments</h2>
-          <span class="sec-meta" id="exp-count">1 entry</span>
+          <span class="sec-meta" id="exp-count">2 entries</span>
         </div>
 
         <ul class="proj-list" id="proj-list">
@@ -289,6 +300,46 @@
                   <span class="u-tag">TensorFlow</span>
                 </div>
                 <a href="./deforestation/" class="btn-primary">Open →</a>
+              </div>
+            </div>
+          </li>
+
+          <li
+            class="proj-item"
+            data-category="webgis"
+            data-search="indonesia administrative boundaries pmtiles maplibre vector tiles big kemendagri provinces districts"
+          >
+            <a href="./indo-boundaries/" class="proj-plate" tabindex="-1" aria-hidden="true">
+              <svg class="plate-svg" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid meet">
+                <path
+                  d="M28,54 L30,55 L31,56 L31,55 L32,56 L31,57 L31,56 L32,57 L32,60 L33,60 L33,62 L34,63 L36,64 L39,68 L41,72 L41,74 L47,81 L48,82 L55,87 L58,91 L58,89 L59,89 L61,90 L61,89 L62,89 L63,90 L63,91 L64,91 L65,77 L59,75 L59,74 L60,73 L59,73 L58,73 L58,72 L57,68 L57,69 L55,68 L53,67 L53,66 L54,65 L55,65 L53,65 L53,64 L54,64 L55,64 L54,62 L51,62 L48,60 L47,59 L47,57 L44,56 L42,53 L41,54 L39,53 L29,45 L26,40 L21,40 L17,38 L16,38 L15,38 L17,42 L18,43 L19,44 L20,45 L21,46 L22,46 L23,47 L24,49 L25,49 L25,50 L26,50 L27,53 Z M107,104 L109,102 L104,101 L104,102 L105,102 L106,103 L107,104 Z M67,96 L73,99 L74,99 L76,100 L77,99 L78,99 L79,99 L80,99 L83,100 L85,101 L86,101 L87,101 L88,102 L88,101 L88,102 L89,102 L90,102 L91,102 L92,102 L94,102 L95,102 L95,103 L96,102 L97,102 L98,102 L104,104 L103,103 L103,102 L103,101 L104,101 L104,100 L98,99 L96,99 L96,97 L95,97 L95,96 L95,95 L89,94 L88,93 L86,96 L80,95 L77,95 L76,92 L72,92 L69,91 L69,92 L66,91 L65,91 L64,94 L62,95 L61,95 L63,95 L65,95 Z M142,60 L138,59 L137,59 L136,59 L136,58 L135,58 L133,58 L133,59 L132,60 L131,60 L131,59 L130,60 L129,60 L129,61 L129,62 L129,63 L128,63 L129,63 L129,64 L128,64 L127,64 L128,64 L128,66 L129,67 L129,68 L128,68 L128,67 L127,68 L127,69 L126,69 L126,71 L126,72 L126,73 L125,75 L124,76 L124,77 L124,80 L126,79 L127,80 L128,82 L127,90 L127,89 L128,90 L129,90 L128,90 L129,90 L129,89 L131,89 L131,90 L131,89 L131,88 L130,87 L131,86 L131,85 L131,84 L131,83 L131,81 L131,80 L131,79 L130,77 L131,77 L132,76 L133,76 L134,76 L134,78 L133,80 L137,82 L136,86 L138,86 L139,86 L139,85 L139,84 L140,84 L141,84 L142,84 L143,84 L142,82 L142,83 L141,83 L142,83 L141,83 L141,82 L142,82 L141,82 L140,81 L139,80 L140,79 L140,80 L140,79 L141,78 L140,78 L140,77 L139,77 L138,76 L138,74 L136,74 L136,73 L136,72 L136,73 L135,73 L135,72 L136,72 L136,73 L137,73 L138,72 L138,71 L138,72 L138,71 L140,71 L142,68 L143,67 L145,68 L145,67 L143,66 L143,67 L138,68 L137,68 L137,67 L134,70 L132,70 L129,67 L129,66 L130,66 L129,65 L129,64 L130,62 L131,62 L131,61 L132,61 L136,61 L143,61 L145,62 L146,62 L148,62 L149,62 L150,61 L151,60 L151,59 L152,59 L153,57 L153,56 L152,56 L151,56 L152,57 L151,57 L150,57 L150,58 L147,60 Z M84,77 L91,77 L92,80 L97,77 L104,80 L105,83 L110,80 L111,80 L112,72 L120,58 L125,59 L124,59 L123,57 L122,57 L121,56 L119,55 L119,54 L120,53 L119,52 L119,51 L117,51 L115,47 L116,47 L117,47 L118,47 L117,47 L118,47 L118,46 L119,46 L118,46 L117,45 L118,44 L110,43 L104,57 L86,60 L80,55 L80,56 L79,57 L78,58 L78,59 L78,60 L79,63 L80,65 L79,65 L79,66 L80,66 L82,67 L81,67 L82,67 L82,68 L82,69 L83,69 L83,70 Z M64,72 L61,73 L62,74 L63,73 L64,74 L64,75 L65,77 L67,77 L67,78 L68,78 Z M171,77 L167,77 L167,78 L165,78 L166,80 L167,78 L168,80 L170,78 L175,79 L175,80 L177,80 L178,81 L179,81 L177,77 L173,76 Z M165,60 L164,60 L164,59 L166,58 L165,55 L166,54 L164,56 L164,57 L163,58 L163,59 L164,59 L164,60 L165,65 L166,67 L168,68 L167,67 L166,66 L165,62 L166,62 L166,61 L170,63 L169,62 L169,61 L168,61 L167,60 L169,56 L167,57 L166,58 L167,58 L166,60 L165,60 Z M123,103 L119,102 L121,103 L121,104 L120,104 L119,104 L118,103 L118,102 L117,103 L116,102 L114,105 L119,105 L122,103 L125,104 L125,103 L125,102 Z M151,105 L149,107 L148,107 L147,107 L147,110 L145,111 L151,109 Z M136,103 L135,103 L134,102 L133,102 L131,102 L128,104 L129,104 L136,104 L137,104 L137,105 L142,103 L142,102 L143,102 L142,101 L143,102 L141,103 Z M128,107 L125,108 L126,109 L127,109 L127,108 L127,109 L128,109 L127,109 L128,109 L129,110 L130,111 L133,110 L132,108 L130,108 L129,106 Z M204,76 L203,77 L202,77 L202,78 L200,79 L198,79 L197,75 L196,75 L196,77 L195,76 L195,75 L194,74 L194,71 L195,70 L194,68 L191,67 L190,66 L189,66 L188,65 L180,70 L181,70 L183,70 L185,72 L185,73 L186,74 L193,73 L194,73 L193,74 L194,74 L194,75 L193,75 L194,75 L193,75 L193,76 L192,76 L193,76 L192,76 L192,75 L192,76 L191,76 L190,75 L188,77 L188,76 L187,76 L186,76 L185,76 L184,76 L185,76 L185,77 L184,77 L185,77 L184,77 L185,77 L186,77 L187,78 L188,79 L188,80 L189,80 L188,80 L188,82 L189,82 L191,81 L192,80 L192,79 L192,78 L193,77 L193,78 L192,78 L192,79 L192,80 L193,81 L193,80 L193,81 L194,81 L193,81 L194,81 L195,81 L194,82 L195,82 L198,82 L211,88 L213,89 L216,95 L215,96 L217,98 L216,102 L218,101 L221,101 L226,106 L226,76 L225,76 L224,76 L225,75 L223,75 L222,75 L222,74 L220,75 L212,71 L212,70 L208,72 L208,73 L209,73 L208,73 L206,74 L205,74 L204,74 L204,75 Z M215,98 L212,99 L210,103 L211,102 L213,102 L214,102 L215,102 L215,101 L216,101 Z M142,88 L141,89 L141,90 L142,90 L142,89 L143,89 L142,89 L144,88 L143,87 L143,88 L143,87 L143,88 L143,84 L142,84 Z M32,69 L32,68 L31,68 L31,69 L34,72 L33,71 L34,71 L34,72 L34,71 L33,70 L33,69 Z"
+                  fill="var(--ndvi-soft)"
+                  stroke="var(--ndvi)"
+                  stroke-width="1.2"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </a>
+
+            <div class="proj-body">
+              <div>
+                <div class="proj-title-row">
+                  <h3 class="proj-title">
+                    <a href="./indo-boundaries/">Indonesia Administrative Boundaries</a>
+                  </h3>
+                  <span class="maturity-badge">DEMO</span>
+                </div>
+                <p class="proj-desc">
+                  Inspect BIG June 2026 provinces and kabupaten/kota in the browser and copy direct GeoJSON links.
+                </p>
+              </div>
+              <div class="proj-foot">
+                <div class="uniform-tags">
+                  <span class="u-tag">WebGIS</span>
+                  <span class="u-tag">PMTiles</span>
+                  <span class="u-tag">Open Data</span>
+                </div>
+                <a href="./indo-boundaries/" class="btn-primary">Open →</a>
               </div>
             </div>
           </li>

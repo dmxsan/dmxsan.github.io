@@ -2,6 +2,7 @@
   const items = [...document.querySelectorAll('.proj-item')];
   if (items.length <= 1) return;
   document.getElementById('proj-list').classList.add('is-multi');
+  if (items.length <= 3) return;
 
   const filterBox = document.getElementById('lab-filters');
   const searchInput = document.getElementById('lab-search');
