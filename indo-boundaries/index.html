@@ -278,6 +278,7 @@
             ></ul>
           </div>
 
+          <button type="button" id="clear-selection-btn" class="btn-secondary btn-clear-sel" hidden>&times; Clear selection</button>
           <button type="button" id="reset-view-btn" class="btn-secondary">Reset view</button>
         </div>
 
@@ -301,10 +302,7 @@
               <h2 class="inspector-title" id="insp-title">Select a province or kabupaten/kota</h2>
               <p class="inspector-sub" id="insp-sub">Nationwide Quick Direct Fetch links (v2026.06)</p>
             </div>
-            <div class="inspector-head-right">
-              <button type="button" id="clear-selection-btn" class="btn-chip" hidden>Clear selection</button>
-              <span class="code-pill" id="insp-code">EPSG:4326</span>
-            </div>
+            <span class="code-pill" id="insp-code">EPSG:4326</span>
           </div>
 
           <div class="inspector-meta" id="insp-meta">
@@ -343,7 +341,7 @@
         <div class="key-stat">
           <span class="key-stat-label">Source edition</span>
           <strong class="key-stat-value">BIG 2026-06</strong>
-          <span class="key-stat-note">EPSG:4326, non-commercial</span>
+          <span class="key-stat-note">EPSG:4326 · BIG attribution</span>
         </div>
       </section>
 
@@ -369,9 +367,10 @@
             <strong>Known limits and omissions:</strong> Twenty-one non-district maritime and water
             features with null <code>WADMKK</code> were dropped during pipeline ingestion. Official
             BPS statistical code fields (<code>KDPBPS</code> and <code>KDBBPS</code>) are null across
-            all records in BIG June 2026 and are omitted from the inspector. Per BIG policy, these
-            indicative boundaries are for non-commercial, educational, research, and software
-            development use with attribution and cannot serve as a legal boundary reference. Full
+            all records in BIG June 2026 and are omitted from the inspector. Underlying geometries
+            remain &copy; Badan Informasi Geospasial (BIG) and require attribution; commercial
+            resale of raw BIG data is restricted, and indicative boundaries cannot serve as a legal
+            boundary reference. Full
             pipeline notes live in the
             <a href="https://dmxsan.dev/projects/indonesia-admin-boundaries/" target="_blank" rel="noopener noreferrer">project write-up ↗</a>.
           </p>

@@ -1271,6 +1271,19 @@ input[type='range'] {
   gap: 8px;
 }
 
+.btn-clear-sel {
+  background: var(--nir-soft);
+  color: var(--nir);
+  border-color: var(--nir);
+  font-weight: 600;
+}
+
+.btn-clear-sel:hover {
+  background: var(--nir);
+  color: var(--bg);
+  border-color: var(--nir);
+}
+
 .map-search-wrap {
   position: relative;
   flex: 1 1 240px;
@@ -1430,13 +1443,6 @@ input[type='range'] {
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px 16px;
-}
-
-.inspector-head-right {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
 }
 
 .inspector-title {

@@ -175,16 +175,6 @@
     return btn;
   }
 
-  function makeActionLink(label, href) {
-    const a = document.createElement('a');
-    a.className = 'btn-secondary';
-    a.href = href;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.textContent = label;
-    return a;
-  }
-
   function formatBbox(bbox) {
     if (!Array.isArray(bbox) || bbox.length !== 4) return 'Unavailable';
     return bbox.map((n) => Number(n).toFixed(3)).join(', ');
@@ -284,10 +274,6 @@
         ),
       );
     }
-
-    if (cat.releaseUrl) {
-      inspActionsEl.appendChild(makeActionLink('Official GPKG Release ↗', cat.releaseUrl));
-    }
   }
 
   function renderSelectedInspector(layer, item) {
@@ -365,10 +351,6 @@
           copyText(snippet, `${item.name} GeoPandas snippet`),
         ),
       );
-    }
-
-    if (cat.releaseUrl) {
-      inspActionsEl.appendChild(makeActionLink('Official GPKG Release ↗', cat.releaseUrl));
     }
   }
 
