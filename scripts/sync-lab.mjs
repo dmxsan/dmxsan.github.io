@@ -438,7 +438,7 @@ async function syncIndoBoundaries(slug, cfg, localOverride) {
     vendor: cfg.vendor,
     license: {
       scripts: 'MIT',
-      data: 'Badan Informasi Geospasial (BIG) June 2026 (attribution required; raw data resale restricted; indicative boundary only)',
+      data: 'Badan Informasi Geospasial (BIG) June 2026. Attribution required. Raw data resale is restricted. Boundaries marked indicative cannot serve as a legal reference.',
       maplibre: 'BSD-3-Clause (maplibre-gl@5.24.1)',
       pmtiles: 'BSD-3-Clause (pmtiles@4.5.0)',
     },
