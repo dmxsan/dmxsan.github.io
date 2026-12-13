@@ -28,6 +28,7 @@
   const inspTitleEl = document.getElementById('insp-title');
   const inspSubEl = document.getElementById('insp-sub');
   const inspCodeEl = document.getElementById('insp-code');
+  const clearSelBtn = document.getElementById('clear-selection-btn');
   const inspMetaEl = document.getElementById('insp-meta');
   const inspActionsEl = document.getElementById('insp-actions');
   const copyStatusEl = document.getElementById('copy-status');
@@ -243,6 +244,7 @@
       ? `Nationwide simplified provinces (${ver}, ~111 m)`
       : `Nationwide simplified districts (${ver}, ~111 m)`;
     inspCodeEl.textContent = cat ? cat.crs : 'EPSG:4326';
+    if (clearSelBtn) clearSelBtn.hidden = true;
 
     while (inspMetaEl.firstChild) inspMetaEl.removeChild(inspMetaEl.firstChild);
     const hint = document.createElement('span');
@@ -296,6 +298,7 @@
     }
 
     const rawBase = cat.rawBase;
+    if (clearSelBtn) clearSelBtn.hidden = false;
     setCopyStatus('');
     while (inspMetaEl.firstChild) inspMetaEl.removeChild(inspMetaEl.firstChild);
     clearInspectorActions();
@@ -336,34 +339,37 @@
           copyText(snippet, 'GeoPandas snippet (with districts)'),
         ),
       );
-      return;
+    } else {
+      const distUrl = `${rawBase}${item.path}`;
+      const snippet = `import geopandas as gpd\ngdf = gpd.read_file("${distUrl}")`;
+
+      inspTitleEl.textContent = item.name;
+      inspSubEl.textContent = `${item.prov} · ${cat.version} High-Detail (~2.2 m)`;
+      inspCodeEl.textContent = `KDPKAB ${item.code}`;
+
+      addMetaItem('Province', `${item.prov} (${item.provCode})`);
+      addMetaItem('WGS84 bbox', formatBbox(item.bbox));
+
+      inspActionsEl.appendChild(
+        makeActionButton(withSize('Download GeoJSON', item.bytes), true, (ev) =>
+          downloadGeoJson(distUrl, fileNameFromPath(item.path), ev.currentTarget),
+        ),
+      );
+      inspActionsEl.appendChild(
+        makeActionButton('Copy URL', false, () =>
+          copyText(distUrl, `${item.name} GeoJSON URL`),
+        ),
+      );
+      inspActionsEl.appendChild(
+        makeActionButton('Copy Python snippet', false, () =>
+          copyText(snippet, `${item.name} GeoPandas snippet`),
+        ),
+      );
     }
 
-    const distUrl = `${rawBase}${item.path}`;
-    const snippet = `import geopandas as gpd\ngdf = gpd.read_file("${distUrl}")`;
-
-    inspTitleEl.textContent = item.name;
-    inspSubEl.textContent = `${item.prov} · ${cat.version} High-Detail (~2.2 m)`;
-    inspCodeEl.textContent = `KDPKAB ${item.code}`;
-
-    addMetaItem('Province', `${item.prov} (${item.provCode})`);
-    addMetaItem('WGS84 bbox', formatBbox(item.bbox));
-
-    inspActionsEl.appendChild(
-      makeActionButton(withSize('Download GeoJSON', item.bytes), true, (ev) =>
-        downloadGeoJson(distUrl, fileNameFromPath(item.path), ev.currentTarget),
-      ),
-    );
-    inspActionsEl.appendChild(
-      makeActionButton('Copy URL', false, () =>
-        copyText(distUrl, `${item.name} GeoJSON URL`),
-      ),
-    );
-    inspActionsEl.appendChild(
-      makeActionButton('Copy Python snippet', false, () =>
-        copyText(snippet, `${item.name} GeoPandas snippet`),
-      ),
-    );
+    if (cat.releaseUrl) {
+      inspActionsEl.appendChild(makeActionLink('Official GPKG Release ↗', cat.releaseUrl));
+    }
   }
 
   function findItem(layer, fid) {
@@ -999,6 +1005,16 @@
         if (state.map) {
           state.map.fitBounds(INDONESIA_BOUNDS, { padding: 24, duration: 450 });
         }
+      });
+    }
+
+    if (clearSelBtn) {
+      clearSelBtn.addEventListener('click', () => {
+        clearSelectionState();
+        clearHover();
+        if (searchInput) searchInput.value = '';
+        closeSearchResults();
+        renderDefaultInspector();
       });
     }
 

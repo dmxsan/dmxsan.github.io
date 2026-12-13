@@ -1432,6 +1432,13 @@ input[type='range'] {
   gap: 8px 16px;
 }
 
+.inspector-head-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .inspector-title {
   margin: 0;
   font-size: 15px;
