@@ -304,33 +304,43 @@
               <div id="map-canvas" aria-label="Interactive map of Trans Jogja and Teman Bus routes and stops"></div>
               <span class="map-zoom-hint" id="map-zoom-hint" hidden>Zoom in to see individual stop names</span>
               <span class="map-hover-tag" id="map-hover-tag" hidden></span>
+              <details class="map-legend" open>
+                <summary>Stop Typology</summary>
+                <ul class="map-legend-list">
+                  <li><span class="leg-sw-round" data-tipologi-sw="Tipologi 1"></span><span><strong>T1</strong> Permanent shelter</span></li>
+                  <li><span class="leg-sw-round" data-tipologi-sw="Tipologi 2"></span><span><strong>T2</strong> Non-permanent shelter</span></li>
+                  <li><span class="leg-sw-round" data-tipologi-sw="Tipologi 3"></span><span><strong>T3</strong> Canopied TPB</span></li>
+                  <li><span class="leg-sw-round" data-tipologi-sw="Tipologi 4"></span><span><strong>T4</strong> Portable TPB</span></li>
+                  <li><span class="leg-sw-round" data-tipologi-sw="Tipologi 5"></span><span><strong>T5</strong> Unmarked stop</span></li>
+                </ul>
+              </details>
               <div class="map-status" id="map-status">Loading transit GeoJSON layers...</div>
             </div>
 
             <div class="lab-foot-row">
               <div class="typology-filters" id="typology-filters" role="group" aria-label="Filter stops by shelter typology">
                 <button type="button" class="btn-chip" data-typology="all" aria-pressed="true">
-                  All stops (370)
+                  All (370)
                 </button>
-                <button type="button" class="btn-chip" data-typology="Tipologi 1" aria-pressed="false">
+                <button type="button" class="btn-chip" data-typology="Tipologi 1" aria-pressed="false" title="Permanent large bus shelter">
                   <span class="leg-sw-round" data-tipologi-sw="Tipologi 1"></span>
-                  <span>Tipologi 1 &middot; Permanent shelter</span>
+                  <span>Tipologi 1</span>
                 </button>
-                <button type="button" class="btn-chip" data-typology="Tipologi 2" aria-pressed="false">
+                <button type="button" class="btn-chip" data-typology="Tipologi 2" aria-pressed="false" title="Non-permanent large bus shelter">
                   <span class="leg-sw-round" data-tipologi-sw="Tipologi 2"></span>
-                  <span>Tipologi 2 &middot; Non-permanent</span>
+                  <span>Tipologi 2</span>
                 </button>
-                <button type="button" class="btn-chip" data-typology="Tipologi 3" aria-pressed="false">
+                <button type="button" class="btn-chip" data-typology="Tipologi 3" aria-pressed="false" title="Canopied boarding point (TPB)">
                   <span class="leg-sw-round" data-tipologi-sw="Tipologi 3"></span>
-                  <span>Tipologi 3 &middot; Canopied TPB</span>
+                  <span>Tipologi 3</span>
                 </button>
-                <button type="button" class="btn-chip" data-typology="Tipologi 4" aria-pressed="false">
+                <button type="button" class="btn-chip" data-typology="Tipologi 4" aria-pressed="false" title="Portable boarding point without canopy">
                   <span class="leg-sw-round" data-tipologi-sw="Tipologi 4"></span>
-                  <span>Tipologi 4 &middot; Portable TPB</span>
+                  <span>Tipologi 4</span>
                 </button>
-                <button type="button" class="btn-chip" data-typology="Tipologi 5" aria-pressed="false">
+                <button type="button" class="btn-chip" data-typology="Tipologi 5" aria-pressed="false" title="Unmarked bus stop without shelter or TPB">
                   <span class="leg-sw-round" data-tipologi-sw="Tipologi 5"></span>
-                  <span>Tipologi 5 &middot; Unmarked</span>
+                  <span>Tipologi 5</span>
                 </button>
               </div>
             </div>

@@ -62,6 +62,74 @@
   border: 1px solid var(--line-strong);
 }
 
+.map-legend {
+  position: absolute;
+  right: 8px;
+  bottom: 34px;
+  z-index: 5;
+  background: var(--shell-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink);
+  max-width: 210px;
+}
+
+.map-legend summary {
+  padding: 5px 8px;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.map-legend summary::-webkit-details-marker {
+  display: none;
+}
+
+.map-legend summary::after {
+  content: '+';
+  color: var(--ink);
+}
+
+.map-legend[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.map-legend[open] summary::after {
+  content: '-';
+}
+
+.map-legend-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.map-legend-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.map-legend-list strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .inspector-body-grid {
   display: flex;
   flex-wrap: wrap;
