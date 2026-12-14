@@ -6,7 +6,7 @@
     <title>Yogyakarta Bus Network (CekRuteBus) | XLab</title>
     <meta
       name="description"
-      content="Interactive WebGIS explorer for Trans Jogja and Teman Bus corridors, 370 surveyed stops, accessibility facilities, and field survey photos across Greater Yogyakarta."
+      content="Interactive WebGIS explorer for Trans Jogja and Teman Bus corridors, 370 surveyed stops, accessibility facilities, and field survey photos across Special Region of Yogyakarta."
     />
     <meta name="author" content="Dimas Maulana Ichsan" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -25,7 +25,7 @@
     <meta property="og:title" content="Yogyakarta Bus Network (CekRuteBus) | XLab" />
     <meta
       property="og:description"
-      content="Interactive WebGIS explorer for Trans Jogja and Teman Bus corridors, 370 surveyed stops, accessibility facilities, and field survey photos across Greater Yogyakarta."
+      content="Interactive WebGIS explorer for Trans Jogja and Teman Bus corridors, 370 surveyed stops, accessibility facilities, and field survey photos across Special Region of Yogyakarta."
     />
     <meta property="og:url" content="https://lab.dmxsan.dev/cekrutebus-jogja/" />
     <meta property="og:image" content="https://lab.dmxsan.dev/assets/og-image.png" />
@@ -39,7 +39,7 @@
     <meta name="twitter:title" content="Yogyakarta Bus Network (CekRuteBus) | XLab" />
     <meta
       name="twitter:description"
-      content="Interactive WebGIS explorer for Trans Jogja and Teman Bus corridors, 370 surveyed stops, accessibility facilities, and field survey photos across Greater Yogyakarta."
+      content="Interactive WebGIS explorer for Trans Jogja and Teman Bus corridors, 370 surveyed stops, accessibility facilities, and field survey photos across Special Region of Yogyakarta."
     />
     <meta name="twitter:image" content="https://lab.dmxsan.dev/assets/og-image.png" />
     <meta
@@ -100,7 +100,7 @@
             "@type": "Dataset",
             "@id": "https://lab.dmxsan.dev/cekrutebus-jogja/#experiment",
             "name": "Yogyakarta Bus Network (CekRuteBus) Interactive Explorer",
-            "description": "Interactive WebGIS viewer for 21 Trans Jogja and Teman Bus corridors and 370 surveyed bus stops across Greater Yogyakarta.",
+            "description": "Interactive WebGIS viewer for 21 Trans Jogja and Teman Bus corridors and 370 surveyed bus stops across Special Region of Yogyakarta.",
             "url": "https://lab.dmxsan.dev/cekrutebus-jogja/",
             "sameAs": "https://github.com/dmxsan/jogja.cekrutebus.id-frontend",
             "spatialCoverage": "Special Region of Yogyakarta, Indonesia",
@@ -222,7 +222,7 @@
             <div>
               <h1 class="page-h1">Yogyakarta Bus Network (CekRuteBus)</h1>
               <p class="page-sub">
-                Which corridors and shelter facilities serve Greater Yogyakarta? Inspect 21 Trans Jogja
+                Which corridors and shelter facilities serve Special Region of Yogyakarta? Inspect 21 Trans Jogja
                 and Teman Bus routes alongside 370 surveyed stops and field photos.
               </p>
             </div>
@@ -266,14 +266,12 @@
                     <button type="button" data-operator="Trans Jogja" aria-pressed="false">Trans Jogja (18)</button>
                     <button type="button" data-operator="Teman Bus" aria-pressed="false">Teman Bus (3)</button>
                   </div>
-
-                  <select id="corridor-select" class="map-select" aria-label="Filter by corridor">
-                    <option value="">All 21 corridors</option>
-                  </select>
                 </div>
 
                 <button type="button" id="reset-view-btn" class="btn-secondary">Reset view</button>
               </div>
+
+              <div class="corridor-chip-bar" id="corridor-chips" role="group" aria-label="Filter by corridor"></div>
 
               <div class="map-toolbar-row">
                 <div class="map-search-wrap">
@@ -351,7 +349,7 @@
                   <div class="inspector-head">
                     <div>
                       <h2 class="inspector-title" id="insp-title">Select a stop or corridor</h2>
-                      <p class="inspector-sub" id="insp-sub">Trans Jogja &amp; Teman Bus &middot; Greater Yogyakarta</p>
+                      <p class="inspector-sub" id="insp-sub">Trans Jogja &amp; Teman Bus &middot; Special Region of Yogyakarta</p>
                     </div>
                     <span class="code-pill" id="insp-code">EPSG:4326</span>
                   </div>

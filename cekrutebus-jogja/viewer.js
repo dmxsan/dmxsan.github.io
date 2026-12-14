@@ -37,7 +37,7 @@
 
   const layerMetaEl = document.getElementById('layer-meta');
   const operatorButtons = [...document.querySelectorAll('[data-operator]')];
-  const corridorSelect = document.getElementById('corridor-select');
+  const corridorChipsEl = document.getElementById('corridor-chips');
   const resetViewBtn = document.getElementById('reset-view-btn');
   const searchInput = document.getElementById('transit-search');
   const searchList = document.getElementById('transit-results');
@@ -276,6 +276,25 @@
           },
         },
         {
+          id: 'routes-label',
+          type: 'symbol',
+          source: 'routes',
+          minzoom: 12.6,
+          layout: {
+            'symbol-placement': 'line',
+            'symbol-spacing': 320,
+            'text-field': ['get', 'name'],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': 10.5,
+            'text-max-angle': 30,
+          },
+          paint: {
+            'text-color': inkColor,
+            'text-halo-color': bgColor,
+            'text-halo-width': 2,
+          },
+        },
+        {
           id: 'stops-circle',
           type: 'circle',
           source: 'stops',
@@ -333,6 +352,8 @@
     map.setPaintProperty('base-roads', 'line-opacity', dark ? 0.55 : 0.7);
     map.setPaintProperty('base-places', 'text-color', mutedColor);
     map.setPaintProperty('base-places', 'text-halo-color', bgColor);
+    map.setPaintProperty('routes-label', 'text-color', inkColor);
+    map.setPaintProperty('routes-label', 'text-halo-color', bgColor);
     map.setPaintProperty('stops-label', 'text-color', inkColor);
     map.setPaintProperty('stops-label', 'text-halo-color', bgColor);
   }
@@ -350,7 +371,9 @@
 
     const activeCorridor = state.corridorFilter || state.selectedCorridorName;
     if (activeCorridor) {
-      map.setFilter('routes-active', ['==', ['get', 'name'], activeCorridor]);
+      const corridorOnly = ['==', ['get', 'name'], activeCorridor];
+      map.setFilter('routes-active', corridorOnly);
+      map.setFilter('routes-label', corridorOnly);
       map.setPaintProperty('routes-active', 'line-width', 5);
       map.setFilter(
         'routes-dimmed',
@@ -358,6 +381,7 @@
       );
     } else {
       map.setFilter('routes-active', opRoutes);
+      map.setFilter('routes-label', opRoutes);
       map.setPaintProperty('routes-active', 'line-width', ['interpolate', ['linear'], ['zoom'], 11, 2.2, 15, 4.5]);
       map.setFilter('routes-dimmed', ['==', ['get', 'name'], '__none__']);
     }
@@ -422,32 +446,67 @@
     clearSelBtn.hidden = !dirty;
   }
 
-  function populateCorridorSelect() {
+  function shortCorridorLabel(name) {
+    return String(name || '')
+      .replace(/^Trans Jogja\s+/i, '')
+      .replace(/^Teman Bus\s+/i, '');
+  }
+
+  function syncCorridorChips() {
+    if (!corridorChipsEl) return;
+    const active = state.corridorFilter || state.selectedCorridorName || '';
+    corridorChipsEl.querySelectorAll('[data-corridor]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.corridor === active));
+    });
+  }
+
+  function populateCorridorChips() {
+    if (!corridorChipsEl) return;
     const routes = state.routesData ? state.routesData.features : [];
-    const current = corridorSelect.value;
-    corridorSelect.replaceChildren();
     const filtered = routes
       .filter((f) => state.operatorFilter === 'all' || getOperatorGroup(f.properties.name) === state.operatorFilter)
       .sort((a, b) => String(a.properties.name).localeCompare(String(b.properties.name), undefined, { numeric: true }));
 
-    const allOpt = document.createElement('option');
-    allOpt.value = '';
-    allOpt.textContent = `All ${filtered.length} corridors`;
-    corridorSelect.appendChild(allOpt);
-
-    filtered.forEach((f) => {
-      const opt = document.createElement('option');
-      opt.value = f.properties.name;
-      opt.textContent = f.properties.name;
-      corridorSelect.appendChild(opt);
-    });
-
-    if ([...corridorSelect.options].some((o) => o.value === current)) {
-      corridorSelect.value = current;
-    } else {
-      corridorSelect.value = '';
+    corridorChipsEl.replaceChildren();
+    const visibleNames = new Set(filtered.map((f) => f.properties.name));
+    if (state.corridorFilter && !visibleNames.has(state.corridorFilter)) {
       state.corridorFilter = '';
     }
+
+    filtered.forEach((f) => {
+      const name = String(f.properties.name || '');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-chip';
+      btn.dataset.corridor = name;
+      btn.title = `${name} (${f.properties.operator || getOperatorGroup(name)})`;
+      btn.setAttribute('aria-pressed', String(name === (state.corridorFilter || state.selectedCorridorName)));
+
+      const sw = document.createElement('span');
+      sw.className = 'corridor-line-sw';
+      sw.style.background = corridorColor(name);
+      btn.appendChild(sw);
+      btn.appendChild(document.createTextNode(shortCorridorLabel(name)));
+
+      btn.addEventListener('click', () => {
+        if (state.corridorFilter === name) {
+          state.corridorFilter = '';
+          state.selectedType = null;
+          state.selectedStopId = null;
+          state.selectedCorridorName = null;
+          renderDefaultInspector();
+          updateMetaHeader();
+          applyMapFilters();
+          syncCorridorChips();
+          syncClearButton();
+          return;
+        }
+        state.corridorFilter = name;
+        selectCorridor(f, true);
+      });
+
+      corridorChipsEl.appendChild(btn);
+    });
   }
 
   function clearInspectorDetails() {
@@ -464,7 +523,7 @@
   function renderDefaultInspector() {
     clearInspectorDetails();
     inspTitle.replaceChildren('Select a stop or corridor');
-    inspSub.textContent = 'Trans Jogja & Teman Bus \u00b7 Greater Yogyakarta';
+    inspSub.textContent = 'Trans Jogja & Teman Bus \u00b7 Special Region of Yogyakarta';
     inspCode.textContent = 'EPSG:4326';
     const hint = document.createElement('span');
     hint.textContent = 'Click any stop or corridor on the map, filter by corridor above, or search a stop name.';
@@ -631,11 +690,8 @@
     state.selectedType = 'corridor';
     state.selectedStopId = null;
     state.selectedCorridorName = name;
-
-    if ([...corridorSelect.options].some((o) => o.value === name)) {
-      corridorSelect.value = name;
-      state.corridorFilter = name;
-    }
+    state.corridorFilter = name;
+    syncCorridorChips();
 
     clearInspectorDetails();
     inspTitle.replaceChildren();
@@ -705,8 +761,7 @@
 
     operatorButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.operator === 'all')));
     typologyButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.typology === 'all')));
-    populateCorridorSelect();
-    corridorSelect.value = '';
+    populateCorridorChips();
     searchInput.value = '';
     searchList.hidden = true;
 
@@ -802,7 +857,7 @@
       return;
     }
 
-    populateCorridorSelect();
+    populateCorridorChips();
     updateMetaHeader();
 
     if (!window.maplibregl || !window.pmtiles) {
@@ -902,33 +957,16 @@
     btn.addEventListener('click', () => {
       state.operatorFilter = btn.dataset.operator || 'all';
       operatorButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      state.corridorFilter = '';
       state.selectedType = null;
       state.selectedStopId = null;
       state.selectedCorridorName = null;
-      populateCorridorSelect();
+      populateCorridorChips();
       renderDefaultInspector();
       updateMetaHeader();
       applyMapFilters();
       syncClearButton();
     });
-  });
-
-  corridorSelect.addEventListener('change', () => {
-    const val = corridorSelect.value;
-    state.corridorFilter = val;
-    if (!val) {
-      state.selectedType = null;
-      state.selectedStopId = null;
-      state.selectedCorridorName = null;
-      renderDefaultInspector();
-      updateMetaHeader();
-      applyMapFilters();
-      syncClearButton();
-      return;
-    }
-    const routes = state.routesData ? state.routesData.features : [];
-    const feat = routes.find((f) => f.properties.name === val);
-    if (feat) selectCorridor(feat, true);
   });
 
   typologyButtons.forEach((btn) => {
