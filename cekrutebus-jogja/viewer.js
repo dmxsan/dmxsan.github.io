@@ -71,6 +71,7 @@
     selectedCorridorName: null,
     searchMatches: [],
     searchIndex: -1,
+    photoObjectUrl: null,
   };
 
   function cssVar(name, fallback) {
@@ -177,18 +178,22 @@
   function buildMapStyle(routesGeoJson, stopsGeoJson) {
     const dark = isDarkTheme();
     const bgColor = cssVar('--bg', 'rgb(245, 246, 242)');
+    const plateColor = cssVar('--plate', 'rgb(233, 236, 229)');
+    const plate2Color = cssVar('--plate-2', 'rgb(223, 228, 218)');
+    const lineColor = cssVar('--line-strong', 'rgba(20, 24, 26, 0.24)');
     const inkColor = cssVar('--ink', 'rgb(20, 24, 26)');
+    const mutedColor = cssVar('--muted', 'rgb(83, 91, 94)');
     const nirColor = cssVar('--nir', 'rgb(158, 59, 75)');
 
     return {
       version: 8,
       glyphs: 'https://layers.dmxsan.dev/glyphs/{fontstack}/{range}.pbf',
       sources: {
-        osm: {
-          type: 'raster',
-          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-          tileSize: 256,
-          attribution: '&copy; OpenStreetMap contributors',
+        basemap: {
+          type: 'vector',
+          url: 'pmtiles://https://layers.dmxsan.dev/basemaps/sea-muted-v1.pmtiles',
+          maxzoom: 9,
+          attribution: 'OpenStreetMap, Protomaps',
         },
         routes: {
           type: 'geojson',
@@ -203,18 +208,49 @@
         {
           id: 'bg-canvas',
           type: 'background',
-          paint: { 'background-color': bgColor },
+          paint: { 'background-color': dark ? bgColor : plate2Color },
         },
         {
-          id: 'osm-basemap',
-          type: 'raster',
-          source: 'osm',
+          id: 'base-earth',
+          type: 'fill',
+          source: 'basemap',
+          'source-layer': 'earth',
+          paint: { 'fill-color': dark ? plateColor : bgColor },
+        },
+        {
+          id: 'base-water',
+          type: 'fill',
+          source: 'basemap',
+          'source-layer': 'water',
+          paint: { 'fill-color': dark ? bgColor : plate2Color },
+        },
+        {
+          id: 'base-roads',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'roads',
           paint: {
-            'raster-opacity': dark ? 0.34 : 0.72,
-            'raster-saturation': -0.65,
-            'raster-contrast': dark ? 0.25 : -0.05,
-            'raster-brightness-min': dark ? 0.0 : 0.08,
-            'raster-brightness-max': dark ? 0.45 : 1.0,
+            'line-color': lineColor,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.7, 14, 1.6],
+            'line-opacity': dark ? 0.55 : 0.7,
+          },
+        },
+        {
+          id: 'base-places',
+          type: 'symbol',
+          source: 'basemap',
+          'source-layer': 'places',
+          minzoom: 9,
+          layout: {
+            'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': 11,
+            'text-optional': true,
+          },
+          paint: {
+            'text-color': mutedColor,
+            'text-halo-color': bgColor,
+            'text-halo-width': 1.5,
           },
         },
         {
@@ -285,11 +321,18 @@
     if (!map || !map.isStyleLoaded()) return;
     const dark = isDarkTheme();
     const bgColor = cssVar('--bg', 'rgb(245, 246, 242)');
+    const plateColor = cssVar('--plate', 'rgb(233, 236, 229)');
+    const plate2Color = cssVar('--plate-2', 'rgb(223, 228, 218)');
+    const lineColor = cssVar('--line-strong', 'rgba(20, 24, 26, 0.24)');
     const inkColor = cssVar('--ink', 'rgb(20, 24, 26)');
-    map.setPaintProperty('bg-canvas', 'background-color', bgColor);
-    map.setPaintProperty('osm-basemap', 'raster-opacity', dark ? 0.34 : 0.72);
-    map.setPaintProperty('osm-basemap', 'raster-contrast', dark ? 0.25 : -0.05);
-    map.setPaintProperty('osm-basemap', 'raster-brightness-max', dark ? 0.45 : 1.0);
+    const mutedColor = cssVar('--muted', 'rgb(83, 91, 94)');
+    map.setPaintProperty('bg-canvas', 'background-color', dark ? bgColor : plate2Color);
+    map.setPaintProperty('base-earth', 'fill-color', dark ? plateColor : bgColor);
+    map.setPaintProperty('base-water', 'fill-color', dark ? bgColor : plate2Color);
+    map.setPaintProperty('base-roads', 'line-color', lineColor);
+    map.setPaintProperty('base-roads', 'line-opacity', dark ? 0.55 : 0.7);
+    map.setPaintProperty('base-places', 'text-color', mutedColor);
+    map.setPaintProperty('base-places', 'text-halo-color', bgColor);
     map.setPaintProperty('stops-label', 'text-color', inkColor);
     map.setPaintProperty('stops-label', 'text-halo-color', bgColor);
   }
@@ -522,7 +565,6 @@
       card.rel = 'noopener noreferrer';
 
       const img = document.createElement('img');
-      img.src = p.file;
       img.alt = p.dir || String(props.nama || 'Bus stop photo');
       img.loading = 'lazy';
       card.appendChild(img);
@@ -534,6 +576,18 @@
 
       inspPhotoWrap.appendChild(card);
       inspPhotoWrap.hidden = false;
+
+      fetch(p.file)
+        .then((res) => (res.ok ? res.blob() : null))
+        .then((blob) => {
+          if (!blob) return;
+          if (state.photoObjectUrl) URL.revokeObjectURL(state.photoObjectUrl);
+          state.photoObjectUrl = URL.createObjectURL(blob);
+          img.src = state.photoObjectUrl;
+        })
+        .catch(() => {
+          cap.textContent = 'Open field photo on GitHub \u2197';
+        });
     }
 
     const zoomBtn = document.createElement('button');
@@ -751,12 +805,14 @@
     populateCorridorSelect();
     updateMetaHeader();
 
-    if (!window.maplibregl) {
-      mapStatus.textContent = 'MapLibre GL JS failed to load.';
+    if (!window.maplibregl || !window.pmtiles) {
+      mapStatus.textContent = 'Map libraries failed to load.';
       return;
     }
 
     maplibregl.setWorkerUrl('../assets/vendor/maplibre-gl-csp-worker.js');
+    const protocol = new pmtiles.Protocol();
+    maplibregl.addProtocol('pmtiles', protocol.tile);
     let map;
     try {
       map = new maplibregl.Map({
