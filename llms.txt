@@ -13,12 +13,12 @@
 
 - [XLab Index](https://lab.dmxsan.dev/): Root directory of active experiments and latest updates.
 - [Automatic Deforestation Detection](https://lab.dmxsan.dev/deforestation/): Prototype U-Net for binary deforestation segmentation on satellite imagery, with a confidence threshold preview and collapsed 44-epoch training inspector.
-- [Indonesia Administrative Boundaries](https://lab.dmxsan.dev/indo-boundaries/): Interactive PMTiles vector map explorer for BIG June 2026 Indonesian provinces (38) and kabupaten/kota (514) with Kemendagri codes and direct GeoJSON links.
+- [Indonesia Administrative Boundaries](https://lab.dmxsan.dev/indo-boundaries/): Interactive PMTiles vector map explorer for BIG June 2026 Indonesian provinces (38), districts (514), subdistricts (7,432), and villages (83,536 coded) with Kemendagri codes and direct GeoJSON downloads.
 
 ## Experiments
 
 - [Automatic Deforestation Detection](https://lab.dmxsan.dev/deforestation/): Detects deforestation from satellite imagery using a deep learning U-Net model. (Category: GeoAI | Status: PROTOTYPE | Repo: https://github.com/dmxsan/automatic-deforestation-detection | Notebook: https://github.com/dmxsan/automatic-deforestation-detection/blob/main/UNet-Deforestation.ipynb)
-- [Indonesia Administrative Boundaries](https://lab.dmxsan.dev/indo-boundaries/): Explore BIG June 2026 Indonesian provinces and kabupaten/kota via Cloudflare R2 PMTiles and copy direct GeoJSON links. (Category: WebGIS | Status: DEMO | Repo: https://github.com/dmxsan/indonesia-admin-boundaries | Write-up: https://dmxsan.dev/projects/indonesia-admin-boundaries/)
+- [Indonesia Administrative Boundaries](https://lab.dmxsan.dev/indo-boundaries/): Explore BIG June 2026 Indonesian provinces, districts, subdistricts, and villages via Cloudflare R2 PMTiles and download direct GeoJSON files. (Category: WebGIS | Status: DEMO | Repo: https://github.com/dmxsan/indonesia-admin-boundaries | Dataset: https://huggingface.co/datasets/dmxsan/indonesia-admin-boundaries | Write-up: https://dmxsan.dev/projects/indonesia-admin-boundaries/)
 
 ## Profiles & Contact
 

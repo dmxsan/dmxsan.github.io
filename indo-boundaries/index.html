@@ -6,7 +6,7 @@
     <title>Indonesia Administrative Boundaries | XLab</title>
     <meta
       name="description"
-      content="Interactive vector map viewer for official BIG June 2026 Indonesian administrative boundaries across 38 provinces and 514 kabupaten/kota."
+      content="Interactive vector map viewer for official BIG June 2026 Indonesian administrative boundaries across 38 provinces, 514 districts, 7,432 subdistricts, and 83,536 villages."
     />
     <meta name="author" content="Dimas Maulana Ichsan" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -25,7 +25,7 @@
     <meta property="og:title" content="Indonesia Administrative Boundaries | XLab" />
     <meta
       property="og:description"
-      content="Interactive vector map viewer for official BIG June 2026 Indonesian administrative boundaries across 38 provinces and 514 kabupaten/kota."
+      content="Interactive vector map viewer for official BIG June 2026 Indonesian administrative boundaries across 38 provinces, 514 districts, 7,432 subdistricts, and 83,536 villages."
     />
     <meta property="og:url" content="https://lab.dmxsan.dev/indo-boundaries/" />
     <meta property="og:image" content="https://lab.dmxsan.dev/assets/og-image.png" />
@@ -39,7 +39,7 @@
     <meta name="twitter:title" content="Indonesia Administrative Boundaries | XLab" />
     <meta
       name="twitter:description"
-      content="Interactive vector map viewer for official BIG June 2026 Indonesian administrative boundaries across 38 provinces and 514 kabupaten/kota."
+      content="Interactive vector map viewer for official BIG June 2026 Indonesian administrative boundaries across 38 provinces, 514 districts, 7,432 subdistricts, and 83,536 villages."
     />
     <meta name="twitter:image" content="https://lab.dmxsan.dev/assets/og-image.png" />
     <meta
@@ -224,7 +224,7 @@
           <h1 class="page-h1">Indonesia Administrative Boundaries</h1>
           <p class="page-sub">
             Which official BIG June 2026 polygon and Kemendagri code match your area of interest?
-            Click any province or kabupaten/kota to inspect codes and copy direct GeoJSON links.
+            Click any province, district, subdistrict, or village to inspect codes and download direct GeoJSON files.
           </p>
         </div>
 
@@ -338,14 +338,14 @@
 
       <section class="key-stats" aria-label="Key numbers">
         <div class="key-stat">
-          <span class="key-stat-label">Provinces</span>
-          <strong class="key-stat-value">38</strong>
-          <span class="key-stat-note">Official BIG 2026 coverage</span>
+          <span class="key-stat-label">Provinces &amp; Districts</span>
+          <strong class="key-stat-value">38 / 514</strong>
+          <span class="key-stat-note">21 maritime null rows excluded</span>
         </div>
         <div class="key-stat">
-          <span class="key-stat-label">Districts</span>
-          <strong class="key-stat-value">514</strong>
-          <span class="key-stat-note">21 maritime null rows excluded</span>
+          <span class="key-stat-label">Subdistricts &amp; Villages</span>
+          <strong class="key-stat-value">7,432 / 83.5k</strong>
+          <span class="key-stat-note">84,503 source village records</span>
         </div>
         <div class="key-stat">
           <span class="key-stat-label">Source edition</span>
@@ -369,13 +369,14 @@
           </p>
           <p class="panel-hint">
             <strong>Resolution tiers:</strong> The interactive map streams vector tiles for fast
-            browsing. Province and kabupaten/kota inspector links point to pinned
+            browsing. Province and district inspector links point to pinned
             <code>v2026.06</code> High-Detail split GeoJSON files (&lt;= 14.09 MB each) or
-            nationwide Simplified GeoJSON files (<code>0.001°</code>, ~111 m); kecamatan and
-            desa/kelurahan GeoJSON packs live inside the <code>v2026.06</code> GitHub Release ZIPs
-            (streamable by district via <code>/vsizip//vsicurl/</code> or <code>zip://</code>). For
-            exact area accounting or sub-meter coastline audits, download the Official Unsimplified
-            (<code>0°</code>) GeoPackage release archive.
+            nationwide Simplified GeoJSON files (<code>0.001°</code>, ~111 m) on GitHub;
+            per-district subdistrict and village GeoJSON files (<code>04-subdistricts</code> and
+            <code>05-villages</code>) are served directly from the <code>v2026.06</code>
+            <a href="https://huggingface.co/datasets/dmxsan/indonesia-admin-boundaries" target="_blank" rel="noopener noreferrer">Hugging Face dataset ↗</a>
+            alongside the GitHub Release ZIPs. For exact area accounting or sub-meter coastline
+            audits, download the Official Unsimplified (<code>0°</code>) GeoPackage release archive.
           </p>
           <p class="panel-hint">
             <strong>Known limits and omissions:</strong> Twenty-one non-district maritime and water
