@@ -4,6 +4,26 @@
     [141.5, 6.2],
   ];
 
+  const LAYER_MIN_ZOOM = {
+    provinces: 0,
+    districts: 0,
+    subdistricts: 8,
+    villages: 10,
+  };
+
+  const LAYER_SOURCE_NAME = {
+    provinces: 'indo',
+    districts: 'indo',
+    subdistricts: 'indo-subdistricts',
+    villages: 'indo-villages',
+  };
+
+  const RELEASE_PACK_URL =
+    'https://github.com/dmxsan/indonesia-admin-boundaries/releases/download/v2026.06/high-detail_04-subdistricts_05-villages.zip';
+
+  const HF_PROCESSED_BASE =
+    'https://huggingface.co/datasets/dmxsan/indonesia-admin-boundaries/resolve/v2026.06/processed-data';
+
   const state = {
     catalog: null,
     manifest: null,
@@ -21,6 +41,7 @@
   const searchList = document.getElementById('region-results');
   const resetViewBtn = document.getElementById('reset-view-btn');
   const mapCanvasEl = document.getElementById('map-canvas');
+  const zoomHintEl = document.getElementById('map-zoom-hint');
   const hoverTagEl = document.getElementById('map-hover-tag');
   const mapStatusEl = document.getElementById('map-status');
   const legSwatchEl = document.getElementById('leg-active-swatch');
@@ -81,8 +102,12 @@
     const ink = colorToRgb(cs.getPropertyValue('--ink'), isDark ? [236, 240, 234] : [20, 24, 26]);
     const muted = colorToRgb(cs.getPropertyValue('--muted'), isDark ? [150, 163, 155] : [83, 91, 94]);
     const ndvi = colorToRgb(cs.getPropertyValue('--ndvi'), isDark ? [92, 191, 142] : [38, 92, 71]);
-    const sar = colorToRgb(cs.getPropertyValue('--sar'), isDark ? [90, 165, 199] : [36, 81, 110]);
     const nir = colorToRgb(cs.getPropertyValue('--nir'), isDark ? [226, 114, 125] : [158, 59, 75]);
+
+    const activeFill = rgbaStr(ndvi, isDark ? 0.14 : 0.10);
+    const activeFillHover = rgbaStr(ndvi, isDark ? 0.28 : 0.22);
+    const activeFillSelected = rgbaStr(nir, isDark ? 0.28 : 0.20);
+    const activeLine = rgbaStr(ndvi, isDark ? 0.68 : 0.62);
 
     return {
       isDark,
@@ -93,14 +118,22 @@
       road: rgbaStr(ink, isDark ? 0.10 : 0.08),
       placeText: rgbStr(muted),
       placeHalo: rgbStr(plate),
-      provFill: rgbaStr(ndvi, isDark ? 0.14 : 0.10),
-      provFillHover: rgbaStr(ndvi, isDark ? 0.28 : 0.22),
-      provFillSelected: rgbaStr(nir, isDark ? 0.28 : 0.20),
-      provLine: rgbaStr(ndvi, isDark ? 0.72 : 0.68),
-      distFill: rgbaStr(sar, isDark ? 0.14 : 0.10),
-      distFillHover: rgbaStr(sar, isDark ? 0.28 : 0.22),
-      distFillSelected: rgbaStr(nir, isDark ? 0.28 : 0.20),
-      distLine: rgbaStr(sar, isDark ? 0.56 : 0.50),
+      provFill: activeFill,
+      provFillHover: activeFillHover,
+      provFillSelected: activeFillSelected,
+      provLine: activeLine,
+      distFill: activeFill,
+      distFillHover: activeFillHover,
+      distFillSelected: activeFillSelected,
+      distLine: activeLine,
+      subFill: activeFill,
+      subFillHover: activeFillHover,
+      subFillSelected: activeFillSelected,
+      subLine: activeLine,
+      vilFill: activeFill,
+      vilFillHover: activeFillHover,
+      vilFillSelected: activeFillSelected,
+      vilLine: activeLine,
       distContextLine: rgbaStr(ink, isDark ? 0.34 : 0.28),
       selectedLine: rgbStr(nir),
       labelInk: rgbStr(ink),
@@ -224,22 +257,107 @@
     }
   }
 
+  function districtRelPathFromCode(kdpkab) {
+    if (!state.catalog || !kdpkab) return '';
+    const match = state.catalog.districts.find((d) => d.code === kdpkab);
+    if (!match || !match.path) return '';
+    return String(match.path).replace(/^high-detail\/03-districts\//, '');
+  }
+
+  function provinceNameFromProps(props) {
+    if (props.WADMPR) return props.WADMPR;
+    if (!state.catalog) return '';
+    if (props.KDPPUM) {
+      const prov = state.catalog.provinces.find((p) => p.code === props.KDPPUM);
+      if (prov) return prov.name;
+    }
+    if (props.KDPKAB) {
+      const dist = state.catalog.districts.find((d) => d.code === props.KDPKAB);
+      if (dist) return dist.prov;
+    }
+    return '';
+  }
+
+  function appendSubVillagePackActions(folder, relDistPath, codeLabel, codeValue, nameLabel) {
+    const levelNoun = folder === '04-subdistricts' ? 'Subdistricts' : 'Villages';
+    const suffix = folder === '04-subdistricts' ? '_subdistricts' : '_villages';
+
+    if (relDistPath) {
+      const hfUrl = `${HF_PROCESSED_BASE}/high-detail/${folder}/${relDistPath}`;
+      const snippet = `import geopandas as gpd\ngdf = gpd.read_file("${hfUrl}")`;
+
+      inspActionsEl.appendChild(
+        makeActionButton(`Download ${levelNoun} (District)`, true, (ev) =>
+          downloadGeoJson(hfUrl, fileNameFromPath(relDistPath, suffix), ev.currentTarget),
+        ),
+      );
+      inspActionsEl.appendChild(
+        makeActionButton('Copy URL', false, () =>
+          copyText(hfUrl, `${nameLabel} ${levelNoun.toLowerCase()} GeoJSON URL`),
+        ),
+      );
+      inspActionsEl.appendChild(
+        makeActionButton(`Copy ${codeLabel}`, false, () =>
+          copyText(codeValue, `${nameLabel} ${codeLabel}`),
+        ),
+      );
+      inspActionsEl.appendChild(
+        makeActionButton('Copy Python snippet', false, () =>
+          copyText(snippet, `${nameLabel} GeoPandas snippet`),
+        ),
+      );
+      return;
+    }
+
+    inspActionsEl.appendChild(
+      makeActionButton(`Copy ${codeLabel}`, true, () =>
+        copyText(codeValue, `${nameLabel} ${codeLabel}`),
+      ),
+    );
+    inspActionsEl.appendChild(
+      makeActionButton('Download All Subdistricts & Villages ZIP (634 MB)', false, () => {
+        window.open(RELEASE_PACK_URL, '_blank', 'noopener,noreferrer');
+      }),
+    );
+  }
+
   function renderDefaultInspector() {
     const cat = state.catalog;
-    const isProv = state.activeLayer === 'provinces';
+    const layer = state.activeLayer;
     const ver = cat ? cat.version : 'v2026.06';
 
-    inspTitleEl.textContent = isProv ? 'Select a province' : 'Select a kabupaten/kota';
-    inspSubEl.textContent = isProv
-      ? `Nationwide simplified provinces (${ver}, ~111 m)`
-      : `Nationwide simplified districts (${ver}, ~111 m)`;
+    const defaults = {
+      provinces: {
+        title: 'Select a province',
+        sub: `Nationwide simplified provinces (${ver}, ~111 m)`,
+        hint: 'Click any polygon on the map or search above to inspect its Kemendagri code, bounding box, and direct GeoJSON links.',
+      },
+      districts: {
+        title: 'Select a district',
+        sub: `Nationwide simplified districts (${ver}, ~111 m)`,
+        hint: 'Click any polygon on the map or search above to inspect its Kemendagri code, bounding box, and direct GeoJSON links.',
+      },
+      subdistricts: {
+        title: 'Select a subdistrict',
+        sub: `Zoom 8+ vector tiles (${ver} · 7,432 subdistricts)`,
+        hint: 'Zoom in to level 8+ or search a district above, then click any subdistrict to inspect its KDCPUM code and download its district GeoJSON.',
+      },
+      villages: {
+        title: 'Select a village',
+        sub: `Zoom 10+ vector tiles (${ver} · 83,536 coded villages)`,
+        hint: 'Zoom in to level 10+ or search a district above, then click any village to inspect its KDEPUM code and download its district GeoJSON.',
+      },
+    };
+
+    const meta = defaults[layer] || defaults.provinces;
+    inspTitleEl.textContent = meta.title;
+    inspSubEl.textContent = meta.sub;
     inspCodeEl.textContent = cat ? cat.crs : 'EPSG:4326';
     if (clearSelBtn) clearSelBtn.hidden = true;
 
     while (inspMetaEl.firstChild) inspMetaEl.removeChild(inspMetaEl.firstChild);
     const hint = document.createElement('span');
-    hint.textContent =
-      'Click any polygon on the map or search above to inspect its Kemendagri code, bounding box, and direct GeoJSON links.';
+    hint.textContent = meta.hint;
     inspMetaEl.appendChild(hint);
 
     clearInspectorActions();
@@ -249,7 +367,7 @@
     const rawBase = cat.rawBase;
     const sizes = cat.simplifiedSizes || {};
 
-    if (isProv) {
+    if (layer === 'provinces') {
       const provUrl = `${rawBase}${cat.simplified.provinces}`;
       inspActionsEl.appendChild(
         makeActionButton(withSize('Download All Provinces', sizes.provinces), true, (ev) =>
@@ -261,7 +379,7 @@
           copyText(provUrl, 'simplified provinces URL'),
         ),
       );
-    } else {
+    } else if (layer === 'districts') {
       const distUrl = `${rawBase}${cat.simplified.districts}`;
       inspActionsEl.appendChild(
         makeActionButton(withSize('Download All Districts', sizes.districts), true, (ev) =>
@@ -272,6 +390,12 @@
         makeActionButton('Copy Districts URL', false, () =>
           copyText(distUrl, 'simplified districts URL'),
         ),
+      );
+    } else {
+      inspActionsEl.appendChild(
+        makeActionButton('Download All Subdistricts & Villages ZIP (634 MB)', true, () => {
+          window.open(RELEASE_PACK_URL, '_blank', 'noopener,noreferrer');
+        }),
       );
     }
   }
@@ -325,7 +449,7 @@
           copyText(snippet, 'GeoPandas snippet (with districts)'),
         ),
       );
-    } else {
+    } else if (layer === 'districts') {
       const distUrl = `${rawBase}${item.path}`;
       const snippet = `import geopandas as gpd\ngdf = gpd.read_file("${distUrl}")`;
 
@@ -351,6 +475,42 @@
           copyText(snippet, `${item.name} GeoPandas snippet`),
         ),
       );
+    } else if (layer === 'subdistricts') {
+      const props = item.props || {};
+      const name = props.WADMKC || 'Unnamed Subdistrict';
+      const code = props.KDCPUM || 'N/A';
+      const provName = provinceNameFromProps(props);
+      const provCode = props.KDPPUM || (props.KDPKAB ? props.KDPKAB.split('.')[0] : '');
+      const relDistPath = districtRelPathFromCode(props.KDPKAB);
+
+      inspTitleEl.textContent = name;
+      inspSubEl.textContent = `${[props.WADMKK, provName].filter(Boolean).join(', ')} · ${cat.version} Subdistrict`;
+      inspCodeEl.textContent = `KDCPUM ${code}`;
+
+      addMetaItem('District', `${props.WADMKK || 'N/A'} (${props.KDPKAB || 'N/A'})`);
+      addMetaItem('Province', `${provName || 'N/A'}${provCode ? ` (${provCode})` : ''}`);
+
+      appendSubVillagePackActions('04-subdistricts', relDistPath, 'KDCPUM', code, name);
+    } else if (layer === 'villages') {
+      const props = item.props || {};
+      const name = props.WADMKD || 'Unnamed Village';
+      const code = props.KDEPUM || 'N/A';
+      const provName = provinceNameFromProps(props);
+      const provCode = props.KDPPUM || (props.KDPKAB ? props.KDPKAB.split('.')[0] : '');
+      const relDistPath = districtRelPathFromCode(props.KDPKAB);
+
+      inspTitleEl.textContent = name;
+      inspSubEl.textContent = `${[props.WADMKC, props.WADMKK, provName].filter(Boolean).join(', ')} · ${cat.version} Village`;
+      inspCodeEl.textContent = `KDEPUM ${code}`;
+
+      addMetaItem('Subdistrict', `${props.WADMKC || 'N/A'} (${props.KDCPUM || 'N/A'})`);
+      addMetaItem('District', `${props.WADMKK || 'N/A'} (${props.KDPKAB || 'N/A'})`);
+      addMetaItem('Province', `${provName || 'N/A'}${provCode ? ` (${provCode})` : ''}`);
+      if (props.Status) {
+        addMetaItem('Status', String(props.Status));
+      }
+
+      appendSubVillagePackActions('05-villages', relDistPath, 'KDEPUM', code, name);
     }
   }
 
@@ -365,7 +525,11 @@
   function clearHover() {
     if (state.map && state.hoveredId !== null && state.hoveredLayer) {
       state.map.setFeatureState(
-        { source: 'indo', sourceLayer: state.hoveredLayer, id: state.hoveredId },
+        {
+          source: LAYER_SOURCE_NAME[state.hoveredLayer] || 'indo',
+          sourceLayer: state.hoveredLayer,
+          id: state.hoveredId,
+        },
         { hover: false },
       );
     }
@@ -383,16 +547,46 @@
   function clearSelectionState() {
     if (state.map && state.selected) {
       state.map.setFeatureState(
-        { source: 'indo', sourceLayer: state.selected.layer, id: state.selected.fid },
+        {
+          source: LAYER_SOURCE_NAME[state.selected.layer] || 'indo',
+          sourceLayer: state.selected.layer,
+          id: state.selected.fid,
+        },
         { selected: false },
       );
     }
     state.selected = null;
   }
 
-  function selectFeature(layer, fid, fitToBbox) {
-    const item = findItem(layer, fid);
+  function selectFeature(layer, fid, fitToBbox, itemOverride) {
+    const item = itemOverride || findItem(layer, fid);
     if (!item) return;
+
+    const stayInDeepLayer =
+      fitToBbox &&
+      layer === 'districts' &&
+      (state.activeLayer === 'subdistricts' || state.activeLayer === 'villages');
+
+    if (stayInDeepLayer) {
+      clearSelectionState();
+      renderDefaultInspector();
+      if (state.map && Array.isArray(item.bbox) && item.bbox.length === 4) {
+        const minTargetZoom = (LAYER_MIN_ZOOM[state.activeLayer] || 8) + 0.5;
+        state.map.once('moveend', () => {
+          if (state.map && state.map.getZoom() < minTargetZoom) {
+            state.map.easeTo({ zoom: minTargetZoom, duration: 250 });
+          }
+        });
+        state.map.fitBounds(
+          [
+            [item.bbox[0], item.bbox[1]],
+            [item.bbox[2], item.bbox[3]],
+          ],
+          { padding: 48, duration: 500, maxZoom: Math.max(11.5, minTargetZoom) },
+        );
+      }
+      return;
+    }
 
     if (state.activeLayer !== layer) {
       setActiveLayer(layer, true);
@@ -402,7 +596,7 @@
     state.selected = { layer, fid };
     if (state.map) {
       state.map.setFeatureState(
-        { source: 'indo', sourceLayer: layer, id: fid },
+        { source: LAYER_SOURCE_NAME[layer] || 'indo', sourceLayer: layer, id: fid },
         { selected: true },
       );
       if (fitToBbox && Array.isArray(item.bbox) && item.bbox.length === 4) {
@@ -419,50 +613,87 @@
     renderSelectedInspector(layer, item);
   }
 
+  function updateZoomHint() {
+    if (!zoomHintEl) return;
+    if (!state.map) {
+      zoomHintEl.hidden = true;
+      return;
+    }
+    const minZ = LAYER_MIN_ZOOM[state.activeLayer] || 0;
+    const z = state.map.getZoom();
+    if (minZ > 0 && z < minZ) {
+      zoomHintEl.textContent =
+        state.activeLayer === 'subdistricts'
+          ? 'Zoom in to level 8+ (or search a district) to load subdistricts'
+          : 'Zoom in to level 10+ (or search a district) to load villages';
+      zoomHintEl.hidden = false;
+    } else {
+      zoomHintEl.hidden = true;
+    }
+  }
+
   function updateLayerVisibility() {
     const map = state.map;
     if (!map) return;
-    const isProv = state.activeLayer === 'provinces';
-    const provLayers = ['provinces-fill', 'provinces-line', 'provinces-label'];
-    const distLayers = [
-      'districts-fill',
-      'districts-line',
-      'provinces-context-line',
-      'provinces-context-label',
-      'districts-label',
-    ];
+    const groups = {
+      provinces: ['provinces-fill', 'provinces-line', 'provinces-label'],
+      districts: [
+        'districts-fill',
+        'districts-line',
+        'provinces-context-line',
+        'provinces-context-label',
+        'districts-label',
+      ],
+      subdistricts: [
+        'subdistricts-fill',
+        'subdistricts-line',
+        'districts-context-line',
+        'provinces-context-line',
+        'districts-label',
+        'subdistricts-label',
+      ],
+      villages: [
+        'villages-fill',
+        'villages-line',
+        'subdistricts-context-line',
+        'districts-context-line',
+        'subdistricts-label',
+        'villages-label',
+      ],
+    };
 
-    provLayers.forEach((id) => {
+    const visibleIds = new Set(groups[state.activeLayer] || groups.provinces);
+    const allManagedIds = new Set(Object.values(groups).flat());
+    allManagedIds.forEach((id) => {
       if (map.getLayer(id)) {
-        map.setLayoutProperty(id, 'visibility', isProv ? 'visible' : 'none');
-      }
-    });
-    distLayers.forEach((id) => {
-      if (map.getLayer(id)) {
-        map.setLayoutProperty(id, 'visibility', isProv ? 'none' : 'visible');
+        map.setLayoutProperty(id, 'visibility', visibleIds.has(id) ? 'visible' : 'none');
       }
     });
   }
 
   function setActiveLayer(nextLayer, keepSelection) {
     state.activeLayer = nextLayer;
-    const isProv = nextLayer === 'provinces';
 
     layerButtons.forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.layer === nextLayer));
     });
 
+    const layerMetaLabels = {
+      provinces: '38 provinces · BIG 2026-06',
+      districts: '514 districts · BIG 2026-06',
+      subdistricts: '7,432 subdistricts · BIG 2026-06',
+      villages: '83,536 villages · BIG 2026-06',
+    };
+
     if (layerMetaEl) {
-      layerMetaEl.textContent = isProv
-        ? '38 provinces · BIG 2026-06'
-        : '514 kabupaten/kota · BIG 2026-06';
+      layerMetaEl.textContent = layerMetaLabels[nextLayer] || layerMetaLabels.provinces;
     }
     if (legSwatchEl) {
-      legSwatchEl.classList.toggle('leg-sw-ndvi', isProv);
-      legSwatchEl.classList.toggle('leg-sw-sar', !isProv);
+      legSwatchEl.classList.add('leg-sw-ndvi');
+      legSwatchEl.classList.remove('leg-sw-sar', 'leg-sw-amber');
     }
     if (legLabelEl) {
-      legLabelEl.textContent = isProv ? 'Province boundary' : 'Kabupaten/kota boundary';
+      legLabelEl.textContent = 'Active boundary';
     }
 
     clearHover();
@@ -473,6 +704,7 @@
       renderDefaultInspector();
     }
     updateLayerVisibility();
+    updateZoomHint();
   }
 
   function buildLabelGeoJson(list) {
@@ -509,6 +741,27 @@
           type: 'vector',
           url: `pmtiles://${layersCfg.boundaries}`,
           maxzoom: 11,
+          attribution: 'Badan Informasi Geospasial (BIG) June 2026',
+        },
+        'indo-subdistricts': {
+          type: 'vector',
+          url: `pmtiles://${layersCfg.subdistricts}`,
+          minzoom: 8,
+          maxzoom: 13,
+          attribution: 'Badan Informasi Geospasial (BIG) June 2026',
+        },
+        'indo-villages': {
+          type: 'vector',
+          url: `pmtiles://${layersCfg.villages}`,
+          minzoom: 10,
+          maxzoom: 14,
+          attribution: 'Badan Informasi Geospasial (BIG) June 2026',
+        },
+        'indo-labels': {
+          type: 'vector',
+          url: `pmtiles://${layersCfg.labels}`,
+          minzoom: 8,
+          maxzoom: 14,
           attribution: 'Badan Informasi Geospasial (BIG) June 2026',
         },
         'provinces-labels': {
@@ -656,6 +909,113 @@
           },
         },
         {
+          id: 'subdistricts-fill',
+          type: 'fill',
+          source: 'indo-subdistricts',
+          'source-layer': 'subdistricts',
+          minzoom: 8,
+          layout: { visibility: 'none' },
+          paint: {
+            'fill-color': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              colors.subFillSelected,
+              ['boolean', ['feature-state', 'hover'], false],
+              colors.subFillHover,
+              colors.subFill,
+            ],
+          },
+        },
+        {
+          id: 'subdistricts-line',
+          type: 'line',
+          source: 'indo-subdistricts',
+          'source-layer': 'subdistricts',
+          minzoom: 8,
+          layout: { visibility: 'none' },
+          paint: {
+            'line-color': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              colors.selectedLine,
+              colors.subLine,
+            ],
+            'line-width': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              2.0,
+              ['boolean', ['feature-state', 'hover'], false],
+              1.4,
+              0.7,
+            ],
+          },
+        },
+        {
+          id: 'districts-context-line',
+          type: 'line',
+          source: 'indo',
+          'source-layer': 'districts',
+          layout: { visibility: 'none' },
+          paint: {
+            'line-color': colors.distContextLine,
+            'line-width': 1.1,
+          },
+        },
+        {
+          id: 'villages-fill',
+          type: 'fill',
+          source: 'indo-villages',
+          'source-layer': 'villages',
+          minzoom: 10,
+          layout: { visibility: 'none' },
+          paint: {
+            'fill-color': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              colors.vilFillSelected,
+              ['boolean', ['feature-state', 'hover'], false],
+              colors.vilFillHover,
+              colors.vilFill,
+            ],
+          },
+        },
+        {
+          id: 'villages-line',
+          type: 'line',
+          source: 'indo-villages',
+          'source-layer': 'villages',
+          minzoom: 10,
+          layout: { visibility: 'none' },
+          paint: {
+            'line-color': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              colors.selectedLine,
+              colors.vilLine,
+            ],
+            'line-width': [
+              'case',
+              ['boolean', ['feature-state', 'selected'], false],
+              2.0,
+              ['boolean', ['feature-state', 'hover'], false],
+              1.3,
+              0.6,
+            ],
+          },
+        },
+        {
+          id: 'subdistricts-context-line',
+          type: 'line',
+          source: 'indo-subdistricts',
+          'source-layer': 'subdistricts',
+          minzoom: 8,
+          layout: { visibility: 'none' },
+          paint: {
+            'line-color': colors.distContextLine,
+            'line-width': 1.0,
+          },
+        },
+        {
           id: 'base-places-country',
           type: 'symbol',
           source: 'basemap',
@@ -768,6 +1128,52 @@
             'text-halo-width': 1.3,
           },
         },
+        {
+          id: 'subdistricts-label',
+          type: 'symbol',
+          source: 'indo-labels',
+          'source-layer': 'subdistricts_labels',
+          minzoom: 8.5,
+          layout: {
+            visibility: 'none',
+            'symbol-placement': 'point',
+            'symbol-sort-key': ['*', -1, ['get', 'area']],
+            'text-field': ['get', 'name'],
+            'text-font': ['Noto Sans Medium'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 8.5, 9.5, 11.5, 11.5],
+            'text-padding': 7,
+            'text-allow-overlap': false,
+            'text-max-width': 9,
+          },
+          paint: {
+            'text-color': colors.labelInk,
+            'text-halo-color': colors.labelHalo,
+            'text-halo-width': 1.3,
+          },
+        },
+        {
+          id: 'villages-label',
+          type: 'symbol',
+          source: 'indo-labels',
+          'source-layer': 'villages_labels',
+          minzoom: 10.5,
+          layout: {
+            visibility: 'none',
+            'symbol-placement': 'point',
+            'symbol-sort-key': ['*', -1, ['get', 'area']],
+            'text-field': ['get', 'name'],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 10.5, 9.5, 13.5, 11.5],
+            'text-padding': 7,
+            'text-allow-overlap': false,
+            'text-max-width': 9,
+          },
+          paint: {
+            'text-color': colors.labelInk,
+            'text-halo-color': colors.labelHalo,
+            'text-halo-width': 1.2,
+          },
+        },
       ],
     };
   }
@@ -823,6 +1229,42 @@
     map.setPaintProperty('provinces-context-line', 'line-color', c.distContextLine);
     map.setPaintProperty('districts-label', 'text-color', c.labelInk);
     map.setPaintProperty('districts-label', 'text-halo-color', c.labelHalo);
+
+    map.setPaintProperty('subdistricts-fill', 'fill-color', [
+      'case',
+      ['boolean', ['feature-state', 'selected'], false],
+      c.subFillSelected,
+      ['boolean', ['feature-state', 'hover'], false],
+      c.subFillHover,
+      c.subFill,
+    ]);
+    map.setPaintProperty('subdistricts-line', 'line-color', [
+      'case',
+      ['boolean', ['feature-state', 'selected'], false],
+      c.selectedLine,
+      c.subLine,
+    ]);
+    map.setPaintProperty('districts-context-line', 'line-color', c.distContextLine);
+    map.setPaintProperty('subdistricts-label', 'text-color', c.labelInk);
+    map.setPaintProperty('subdistricts-label', 'text-halo-color', c.labelHalo);
+
+    map.setPaintProperty('villages-fill', 'fill-color', [
+      'case',
+      ['boolean', ['feature-state', 'selected'], false],
+      c.vilFillSelected,
+      ['boolean', ['feature-state', 'hover'], false],
+      c.vilFillHover,
+      c.vilFill,
+    ]);
+    map.setPaintProperty('villages-line', 'line-color', [
+      'case',
+      ['boolean', ['feature-state', 'selected'], false],
+      c.selectedLine,
+      c.vilLine,
+    ]);
+    map.setPaintProperty('subdistricts-context-line', 'line-color', c.distContextLine);
+    map.setPaintProperty('villages-label', 'text-color', c.labelInk);
+    map.setPaintProperty('villages-label', 'text-halo-color', c.labelHalo);
   }
 
   function closeSearchResults() {
@@ -858,7 +1300,7 @@
           layer: 'districts',
           fid: d.fid,
           title: `${d.name} (${d.prov})`,
-          meta: `Kab/Kota · ${d.code}`,
+          meta: `District · ${d.code}`,
         });
       }
     }
@@ -908,11 +1350,27 @@
     });
   }
 
+  function formatHoverTag(layer, props) {
+    if (layer === 'provinces') {
+      return `${props.WADMPR || ''} · KDPPUM ${props.KDPPUM || ''}`;
+    }
+    if (layer === 'districts') {
+      return `${props.WADMKK || ''}, ${props.WADMPR || ''} · ${props.KDPKAB || ''}`;
+    }
+    if (layer === 'subdistricts') {
+      return `${props.WADMKC || ''}, ${props.WADMKK || ''} · ${props.KDCPUM || ''}`;
+    }
+    return `${props.WADMKD || ''}, ${props.WADMKC || ''} · ${props.KDEPUM || ''}`;
+  }
+
   function wireMapEvents(map) {
     map.on('load', () => {
       hideMapStatus();
       updateLayerVisibility();
+      updateZoomHint();
     });
+
+    map.on('zoom', updateZoomHint);
 
     map.on('error', (ev) => {
       if (ev && ev.error && !map.loaded()) {
@@ -921,8 +1379,9 @@
     });
 
     map.on('mousemove', (ev) => {
-      const targetLayer = state.activeLayer === 'provinces' ? 'provinces-fill' : 'districts-fill';
       const sourceLayer = state.activeLayer;
+      const targetLayer = `${sourceLayer}-fill`;
+      const sourceName = LAYER_SOURCE_NAME[sourceLayer] || 'indo';
       if (!map.getLayer(targetLayer)) return;
 
       const hits = map.queryRenderedFeatures(ev.point, { layers: [targetLayer] });
@@ -942,33 +1401,34 @@
         clearHover();
         state.hoveredId = fid;
         state.hoveredLayer = sourceLayer;
-        map.setFeatureState({ source: 'indo', sourceLayer, id: fid }, { hover: true });
+        map.setFeatureState({ source: sourceName, sourceLayer, id: fid }, { hover: true });
       }
 
       map.getCanvas().style.cursor = 'pointer';
       if (hoverTagEl) {
-        const props = feat.properties || {};
-        hoverTagEl.textContent =
-          sourceLayer === 'provinces'
-            ? `${props.WADMPR || ''} · KDPPUM ${props.KDPPUM || ''}`
-            : `${props.WADMKK || ''}, ${props.WADMPR || ''} · ${props.KDPKAB || ''}`;
+        hoverTagEl.textContent = formatHoverTag(sourceLayer, feat.properties || {});
         hoverTagEl.hidden = false;
       }
     });
 
-    map.on('mouseleave', 'provinces-fill', clearHover);
-    map.on('mouseleave', 'districts-fill', clearHover);
+    ['provinces-fill', 'districts-fill', 'subdistricts-fill', 'villages-fill'].forEach((id) => {
+      map.on('mouseleave', id, clearHover);
+    });
 
     map.on('click', (ev) => {
-      const targetLayer = state.activeLayer === 'provinces' ? 'provinces-fill' : 'districts-fill';
+      const layer = state.activeLayer;
+      const targetLayer = `${layer}-fill`;
       if (!map.getLayer(targetLayer)) return;
       const hits = map.queryRenderedFeatures(ev.point, { layers: [targetLayer] });
       if (!hits.length) return;
       const feat = hits[0];
       const fid = feat.id != null ? Number(feat.id) : Number(feat.properties && feat.properties.fid);
-      if (Number.isFinite(fid)) {
-        selectFeature(state.activeLayer, fid, false);
-      }
+      if (!Number.isFinite(fid)) return;
+      const itemOverride =
+        layer === 'subdistricts' || layer === 'villages'
+          ? { fid, props: feat.properties || {} }
+          : undefined;
+      selectFeature(layer, fid, false, itemOverride);
     });
   }
 

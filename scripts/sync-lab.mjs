@@ -430,6 +430,8 @@ async function syncIndoBoundaries(slug, cfg, localOverride) {
     counts: {
       provinces: minCatalog.provinces.length,
       districts: minCatalog.districts.length,
+      subdistricts: 7432,
+      villages: 83536,
     },
     assets: {
       catalog: './catalog.min.json',

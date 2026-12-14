@@ -255,42 +255,50 @@
         </div>
 
         <div class="map-toolbar">
-          <div class="seg-bar" role="group" aria-label="Boundary level">
-            <button type="button" data-layer="provinces" aria-pressed="true">Provinces (38)</button>
-            <button type="button" data-layer="districts" aria-pressed="false">Kabupaten &amp; Kota (514)</button>
+          <div class="map-toolbar-row">
+            <div class="seg-bar" role="group" aria-label="Boundary level">
+              <button type="button" data-layer="provinces" aria-pressed="true">Provinces</button>
+              <button type="button" data-layer="districts" aria-pressed="false">Districts</button>
+              <button type="button" data-layer="subdistricts" aria-pressed="false">Subdistricts</button>
+              <button type="button" data-layer="villages" aria-pressed="false">Villages</button>
+            </div>
+
+            <button type="button" id="reset-view-btn" class="btn-secondary">Reset view</button>
           </div>
 
-          <div class="map-search-wrap">
-            <input
-              type="search"
-              id="region-search"
-              class="map-search-input"
-              placeholder="Jump to province, kabupaten, or code..."
-              aria-label="Jump to province, kabupaten, or Kemendagri code"
-              autocomplete="off"
-            />
-            <ul
-              id="region-results"
-              class="map-search-list"
-              role="listbox"
-              aria-label="Matching administrative regions"
-              hidden
-            ></ul>
-          </div>
+          <div class="map-toolbar-row">
+            <div class="map-search-wrap">
+              <input
+                type="search"
+                id="region-search"
+                class="map-search-input"
+                placeholder="Jump to province, district, or code..."
+                aria-label="Jump to province, district, or Kemendagri code"
+                autocomplete="off"
+              />
+              <ul
+                id="region-results"
+                class="map-search-list"
+                role="listbox"
+                aria-label="Matching administrative regions"
+                hidden
+              ></ul>
+            </div>
 
-          <button type="button" id="clear-selection-btn" class="btn-secondary btn-clear-sel" hidden>&times; Clear selection</button>
-          <button type="button" id="reset-view-btn" class="btn-secondary">Reset view</button>
+            <button type="button" id="clear-selection-btn" class="btn-secondary btn-clear-sel" hidden>&times; Clear selection</button>
+          </div>
         </div>
 
         <div class="map-stage">
           <div id="map-canvas" aria-label="Interactive vector map of Indonesian administrative boundaries"></div>
+          <span class="map-zoom-hint" id="map-zoom-hint" hidden></span>
           <span class="map-hover-tag" id="map-hover-tag" hidden></span>
           <div class="map-status" id="map-status">Loading vector tiles...</div>
         </div>
 
         <div class="lab-foot-row">
           <div class="leg-items">
-            <span class="leg-item"><span class="leg-sw leg-sw-ndvi" id="leg-active-swatch"></span><span id="leg-active-label">Province boundary</span></span>
+            <span class="leg-item"><span class="leg-sw leg-sw-ndvi" id="leg-active-swatch"></span><span id="leg-active-label">Active boundary</span></span>
             <span class="leg-item"><span class="leg-sw leg-sw-nir"></span>Selected region</span>
             <span class="leg-item"><span class="leg-sw leg-sw-plate"></span>Muted basemap</span>
           </div>
@@ -299,7 +307,7 @@
         <div class="map-inspector" id="region-inspector" aria-live="polite">
           <div class="inspector-head">
             <div>
-              <h2 class="inspector-title" id="insp-title">Select a province or kabupaten/kota</h2>
+              <h2 class="inspector-title" id="insp-title">Select a province</h2>
               <p class="inspector-sub" id="insp-sub">Nationwide Quick Direct Fetch links (v2026.06)</p>
             </div>
             <span class="code-pill" id="insp-code">EPSG:4326</span>
@@ -317,9 +325,10 @@
       <section class="read-guide" aria-label="How to read this">
         <h2>How to read this</h2>
         <p>
-          Switch between <strong>Provinces (38)</strong> and <strong>Kabupaten &amp; Kota (514)</strong>
-          above the map, or type a name or Kemendagri code (for example <strong>15</strong> or
-          <strong>34.71</strong>) to jump straight to a region.
+          Switch between <strong>Provinces</strong>, <strong>Districts</strong>,
+          <strong>Subdistricts</strong>, and <strong>Villages</strong> above the map, or type a
+          name or Kemendagri code (for example <strong>15</strong> or <strong>34.71</strong>) to
+          jump straight to a region.
         </p>
         <p>
           Click any polygon to read its official code and WGS84 bounding box, then copy its pinned
@@ -334,7 +343,7 @@
           <span class="key-stat-note">Official BIG 2026 coverage</span>
         </div>
         <div class="key-stat">
-          <span class="key-stat-label">Kabupaten &amp; Kota</span>
+          <span class="key-stat-label">Districts</span>
           <strong class="key-stat-value">514</strong>
           <span class="key-stat-note">21 maritime null rows excluded</span>
         </div>
@@ -349,19 +358,24 @@
         <summary>Method, data tiers, and limits</summary>
         <div class="disclosure-body">
           <p class="panel-hint">
-            Vector tiles are compiled with <strong>tippecanoe</strong> (zooms 2 to 11) from the
-            High-Detail (<code>2e-05°</code>, ~2.2 m) coverage-cleaned GeoJSON outputs of
+            Vector tiles are compiled with <strong>tippecanoe</strong> from the High-Detail
+            (<code>2e-05°</code>, ~2.2 m) coverage-cleaned GeoJSON outputs of
             <strong>Badan Informasi Geospasial (BIG)</strong> June 2026
-            (<code>TASWIL5000020260612KABKOTA</code>, Edisi Tahun 2026 Semester 1) and served as a
-            single PMTiles archive from Cloudflare R2 alongside a muted Southeast Asia OpenStreetMap
-            / Natural Earth context basemap.
+            (<code>TASWIL5000020260612KABKOTA</code>, Edisi Tahun 2026 Semester 1): zooms 2 to 11
+            for provinces and kabupaten/kota, zooms 8 to 13 for kecamatan (7,432), and zooms 10 to
+            14 for desa/kelurahan (83,536 coded; 84,503 source records), served as PMTiles archives
+            from Cloudflare R2 alongside a muted Southeast Asia OpenStreetMap / Natural Earth
+            context basemap.
           </p>
           <p class="panel-hint">
             <strong>Resolution tiers:</strong> The interactive map streams vector tiles for fast
-            browsing, while inspector links point to pinned <code>v2026.06</code> High-Detail
-            split GeoJSON files (&lt;= 14.09 MB each) or nationwide Simplified GeoJSON files
-            (<code>0.001°</code>, ~111 m). For exact area accounting or sub-meter coastline audits,
-            download the Official Unsimplified (<code>0°</code>) GeoPackage release archive.
+            browsing. Province and kabupaten/kota inspector links point to pinned
+            <code>v2026.06</code> High-Detail split GeoJSON files (&lt;= 14.09 MB each) or
+            nationwide Simplified GeoJSON files (<code>0.001°</code>, ~111 m); kecamatan and
+            desa/kelurahan GeoJSON packs live inside the <code>v2026.06</code> GitHub Release ZIPs
+            (streamable by district via <code>/vsizip//vsicurl/</code> or <code>zip://</code>). For
+            exact area accounting or sub-meter coastline audits, download the Official Unsimplified
+            (<code>0°</code>) GeoPackage release archive.
           </p>
           <p class="panel-hint">
             <strong>Known limits and omissions:</strong> Twenty-one non-district maritime and water

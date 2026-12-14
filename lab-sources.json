@@ -9,6 +9,9 @@
       "releaseUrl": "https://github.com/dmxsan/indonesia-admin-boundaries/releases/tag/v2026.06",
       "layers": {
         "boundaries": "https://layers.dmxsan.dev/boundaries/id-v2026.06.pmtiles",
+        "subdistricts": "https://layers.dmxsan.dev/boundaries/id-subdistricts-v2026.06.pmtiles",
+        "villages": "https://layers.dmxsan.dev/boundaries/id-villages-v2026.06.pmtiles",
+        "labels": "https://layers.dmxsan.dev/boundaries/id-labels-v2026.06.pmtiles",
         "basemap": "https://layers.dmxsan.dev/basemaps/sea-muted-v1.pmtiles",
         "glyphs": "https://layers.dmxsan.dev/glyphs/{fontstack}/{range}.pbf"
       },
