@@ -1501,6 +1501,12 @@ input[type='range'] {
   gap: 8px;
 }
 
+.inspector-actions .btn-primary {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .code-pill {
   font-family: var(--font-mono);
   font-size: 11px;

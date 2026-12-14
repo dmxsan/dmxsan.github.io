@@ -281,7 +281,13 @@
     return '';
   }
 
-  function appendSubVillagePackActions(folder, relDistPath, codeLabel, codeValue, nameLabel) {
+  function formatDistrictLabel(distName) {
+    const name = String(distName || '').trim();
+    if (!name) return 'District';
+    return /^kota\b/i.test(name) ? name : `${name} District`;
+  }
+
+  function appendSubVillagePackActions(folder, relDistPath, codeLabel, codeValue, nameLabel, distName) {
     const levelNoun = folder === '04-subdistricts' ? 'Subdistricts' : 'Villages';
     const suffix = folder === '04-subdistricts' ? '_subdistricts' : '_villages';
 
@@ -290,7 +296,7 @@
       const snippet = `import geopandas as gpd\ngdf = gpd.read_file("${hfUrl}")`;
 
       inspActionsEl.appendChild(
-        makeActionButton(`Download ${levelNoun} (District)`, true, (ev) =>
+        makeActionButton(`Download ${levelNoun} (${formatDistrictLabel(distName)})`, true, (ev) =>
           downloadGeoJson(hfUrl, fileNameFromPath(relDistPath, suffix), ev.currentTarget),
         ),
       );
@@ -464,7 +470,7 @@
       addMetaItem('WGS84 bbox', formatBbox(item.bbox));
 
       inspActionsEl.appendChild(
-        makeActionButton(withSize('Download GeoJSON', item.bytes), true, (ev) =>
+        makeActionButton(withSize('Download District', item.bytes), true, (ev) =>
           downloadGeoJson(distUrl, fileNameFromPath(item.path), ev.currentTarget),
         ),
       );
@@ -493,7 +499,14 @@
       addMetaItem('District', `${props.WADMKK || 'N/A'} (${props.KDPKAB || 'N/A'})`);
       addMetaItem('Province', `${provName || 'N/A'}${provCode ? ` (${provCode})` : ''}`);
 
-      appendSubVillagePackActions('04-subdistricts', relDistPath, 'KDCPUM', code, name);
+      appendSubVillagePackActions(
+        '04-subdistricts',
+        relDistPath,
+        'KDCPUM',
+        code,
+        name,
+        props.WADMKK,
+      );
     } else if (layer === 'villages') {
       const props = item.props || {};
       const name = props.WADMKD || 'Unnamed Village';
@@ -513,7 +526,7 @@
         addMetaItem('Status', String(props.Status));
       }
 
-      appendSubVillagePackActions('05-villages', relDistPath, 'KDEPUM', code, name);
+      appendSubVillagePackActions('05-villages', relDistPath, 'KDEPUM', code, name, props.WADMKK);
     }
   }
 
