@@ -134,6 +134,47 @@
     return best;
   }
 
+  function fitFeaturesBounds(features, maxZoom) {
+    if (!state.map || !Array.isArray(features) || features.length === 0) return;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    const visit = (pt) => {
+      if (!Array.isArray(pt) || pt.length < 2) return;
+      const x = Number(pt[0]);
+      const y = Number(pt[1]);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    };
+    for (const f of features) {
+      const g = f && f.geometry;
+      if (!g) continue;
+      if (g.type === 'Point') {
+        visit(g.coordinates);
+      } else if (g.type === 'LineString') {
+        g.coordinates.forEach(visit);
+      } else if (g.type === 'MultiLineString') {
+        g.coordinates.forEach((line) => line.forEach(visit));
+      }
+    }
+    if (!Number.isFinite(minX)) return;
+    if (minX === maxX && minY === maxY) {
+      state.map.flyTo({ center: [minX, minY], zoom: maxZoom || 16 });
+      return;
+    }
+    state.map.fitBounds(
+      [
+        [minX, minY],
+        [maxX, maxY],
+      ],
+      { padding: 40, maxZoom: maxZoom || 15, duration: 450 },
+    );
+  }
+
   function routeBounds(feature) {
     const coords = [];
     const geom = feature && feature.geometry;
@@ -724,7 +765,7 @@
     zoomBtn.className = 'btn-primary';
     zoomBtn.textContent = 'Zoom to stop';
     zoomBtn.addEventListener('click', () => {
-      if (state.map) state.map.flyTo({ center: [lon, lat], zoom: Math.max(state.map.getZoom(), 16.2) });
+      if (state.map) state.map.flyTo({ center: [lon, lat], zoom: Math.max(state.map.getZoom(), 15.5) });
     });
     inspActions.appendChild(zoomBtn);
 
@@ -744,7 +785,7 @@
     inspActions.appendChild(copyBtn);
 
     if (zoomTo && state.map) {
-      state.map.flyTo({ center: [lon, lat], zoom: Math.max(state.map.getZoom(), 15.8) });
+      state.map.flyTo({ center: [lon, lat], zoom: Math.max(state.map.getZoom(), 14.5) });
     }
 
     applyMapFilters();
@@ -999,31 +1040,45 @@
       mapHoverTag.hidden = true;
     });
 
+    const clearMapSelection = () => {
+      state.corridorFilter = '';
+      state.selectedType = null;
+      state.selectedStopId = null;
+      state.selectedCorridorName = null;
+      state.activeStopIds = null;
+      state.activeRouteNames = null;
+      renderDefaultInspector();
+      updateMetaHeader();
+      applyMapFilters();
+      syncCorridorChips();
+      syncClearButton();
+    };
+
     map.on('click', (ev) => {
       const stopHits = map.queryRenderedFeatures(ev.point, { layers: ['stops-circle'] });
       if (stopHits.length > 0) {
         const sid = stopHits[0].properties && stopHits[0].properties.id;
+        if (state.selectedType === 'stop' && state.selectedStopId === sid) {
+          clearMapSelection();
+          return;
+        }
         const full = state.stopsData.features.find((f) => f.properties.id === sid) || stopHits[0];
-        selectStop(full, false);
+        selectStop(full, true);
         return;
       }
       const routeHits = map.queryRenderedFeatures(ev.point, { layers: ['routes-active'] });
       if (routeHits.length > 0) {
         const rName = routeHits[0].properties && routeHits[0].properties.name;
+        if (state.selectedType === 'corridor' && state.selectedCorridorName === rName) {
+          clearMapSelection();
+          return;
+        }
         const full = state.routesData.features.find((f) => f.properties.name === rName) || routeHits[0];
-        selectCorridor(full, false);
+        selectCorridor(full, true);
         return;
       }
-      if (state.selectedType) {
-        state.selectedType = null;
-        state.selectedStopId = null;
-        state.selectedCorridorName = state.corridorFilter || null;
-        state.activeRouteNames = null;
-        if (!state.corridorFilter) state.activeStopIds = null;
-        renderDefaultInspector();
-        applyMapFilters();
-        syncCorridorChips();
-        syncClearButton();
+      if (state.selectedType || state.corridorFilter) {
+        clearMapSelection();
       }
     });
 
@@ -1045,6 +1100,11 @@
       updateMetaHeader();
       applyMapFilters();
       syncClearButton();
+      const routes = state.routesData ? state.routesData.features : [];
+      const visibleRoutes = routes.filter(
+        (f) => state.operatorFilter === 'all' || getOperatorGroup(f.properties.name) === state.operatorFilter,
+      );
+      fitFeaturesBounds(visibleRoutes, 14.5);
     });
   });
 
@@ -1055,6 +1115,14 @@
       updateMetaHeader();
       applyMapFilters();
       syncClearButton();
+      const stops = state.stopsData ? state.stopsData.features : [];
+      const activeIdSet = Array.isArray(state.activeStopIds) ? new Set(state.activeStopIds) : null;
+      const visibleStops = stops.filter(
+        (f) =>
+          (state.typologyFilter === 'all' || f.properties.tipologi === state.typologyFilter) &&
+          (!activeIdSet || activeIdSet.has(f.properties.id)),
+      );
+      fitFeaturesBounds(visibleStops, 15.5);
     });
   });
 
