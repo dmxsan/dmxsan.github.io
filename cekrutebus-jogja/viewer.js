@@ -246,10 +246,12 @@
           paint: {
             'circle-color': buildStopColorExpr(),
             'circle-radius': [
-              'case',
-              ['==', ['get', 'id'], -1],
-              7.5,
-              ['interpolate', ['linear'], ['zoom'], 11, 3.2, 14.5, 5.2, 17, 6.8],
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              11, ['case', ['==', ['get', 'id'], -1], 8, 3.2],
+              14.5, ['case', ['==', ['get', 'id'], -1], 8, 5.2],
+              17, ['case', ['==', ['get', 'id'], -1], 8, 6.8],
             ],
             'circle-stroke-color': ['case', ['==', ['get', 'id'], -1], nirColor, bgColor],
             'circle-stroke-width': ['case', ['==', ['get', 'id'], -1], 2.5, 1.4],
@@ -300,8 +302,8 @@
       state.operatorFilter === 'all'
         ? null
         : state.operatorFilter === 'Teman Bus'
-          ? ['==', ['slice', ['get', 'name'], 0, 9], 'Teman Bus']
-          : ['!=', ['slice', ['get', 'name'], 0, 9], 'Teman Bus'];
+          ? ['==', ['get', 'operator'], 'Teman Bus']
+          : ['!=', ['get', 'operator'], 'Teman Bus'];
 
     const activeCorridor = state.corridorFilter || state.selectedCorridorName;
     if (activeCorridor) {
@@ -325,10 +327,12 @@
     const bgColor = cssVar('--bg', 'rgb(245, 246, 242)');
     const nirColor = cssVar('--nir', 'rgb(158, 59, 75)');
     map.setPaintProperty('stops-circle', 'circle-radius', [
-      'case',
-      ['==', ['get', 'id'], selId],
-      8,
-      ['interpolate', ['linear'], ['zoom'], 11, 3.2, 14.5, 5.2, 17, 6.8],
+      'interpolate',
+      ['linear'],
+      ['zoom'],
+      11, ['case', ['==', ['get', 'id'], selId], 8, 3.2],
+      14.5, ['case', ['==', ['get', 'id'], selId], 8, 5.2],
+      17, ['case', ['==', ['get', 'id'], selId], 8, 6.8],
     ]);
     map.setPaintProperty('stops-circle', 'circle-stroke-color', [
       'case',
@@ -753,22 +757,38 @@
     }
 
     maplibregl.setWorkerUrl('../assets/vendor/maplibre-gl-csp-worker.js');
-    const map = new maplibregl.Map({
-      container: 'map-canvas',
-      style: buildMapStyle(state.routesData, state.stopsData),
-      center: DEFAULT_CENTER,
-      zoom: DEFAULT_ZOOM,
-      minZoom: 10,
-      maxZoom: 18.5,
-    });
+    let map;
+    try {
+      map = new maplibregl.Map({
+        container: 'map-canvas',
+        style: buildMapStyle(state.routesData, state.stopsData),
+        center: DEFAULT_CENTER,
+        zoom: DEFAULT_ZOOM,
+        minZoom: 10,
+        maxZoom: 18.5,
+        attributionControl: false,
+      });
+    } catch {
+      mapStatus.textContent = 'WebGL is unavailable in this browser.';
+      return;
+    }
     state.map = map;
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 
-    map.on('load', () => {
+    const markReady = () => {
       mapStatus.hidden = true;
       updateZoomHint();
       applyMapFilters();
+    };
+
+    map.on('style.load', markReady);
+    map.on('load', markReady);
+    map.on('error', (ev) => {
+      if (ev && ev.error && !map.isStyleLoaded()) {
+        mapStatus.textContent = 'Could not render map style. Check browser console or WebGL support.';
+      }
     });
 
     map.on('zoomend', updateZoomHint);
