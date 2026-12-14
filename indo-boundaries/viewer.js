@@ -115,7 +115,6 @@
       land: rgbStr(plate),
       inlandWater: rgbaStr(plate2, 0.9),
       intlBorder: rgbaStr(ink, isDark ? 0.24 : 0.22),
-      road: rgbaStr(ink, isDark ? 0.10 : 0.08),
       placeText: rgbStr(muted),
       placeHalo: rgbStr(plate),
       provFill: activeFill,
@@ -648,7 +647,6 @@
         'subdistricts-fill',
         'subdistricts-line',
         'districts-context-line',
-        'provinces-context-line',
         'districts-label',
         'subdistricts-label',
       ],
@@ -656,7 +654,6 @@
         'villages-fill',
         'villages-line',
         'subdistricts-context-line',
-        'districts-context-line',
         'subdistricts-label',
         'villages-label',
       ],
@@ -792,18 +789,6 @@
           source: 'basemap',
           'source-layer': 'water',
           paint: { 'fill-color': colors.inlandWater },
-        },
-        {
-          id: 'base-roads',
-          type: 'line',
-          source: 'basemap',
-          'source-layer': 'roads',
-          minzoom: 7,
-          filter: ['in', ['get', 'kind'], ['literal', ['highway', 'major_road']]],
-          paint: {
-            'line-color': colors.road,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.5, 11, 1.2],
-          },
         },
         {
           id: 'base-boundaries',
@@ -1186,7 +1171,6 @@
     map.setPaintProperty('bg-ocean', 'background-color', c.ocean);
     map.setPaintProperty('base-earth', 'fill-color', c.land);
     map.setPaintProperty('base-water', 'fill-color', c.inlandWater);
-    map.setPaintProperty('base-roads', 'line-color', c.road);
     map.setPaintProperty('base-boundaries', 'line-color', c.intlBorder);
     map.setPaintProperty('base-places-country', 'text-color', c.placeText);
     map.setPaintProperty('base-places-country', 'text-halo-color', c.placeHalo);
