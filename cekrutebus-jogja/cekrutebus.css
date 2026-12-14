@@ -1,5 +1,25 @@
 /* CekRuteBus page-specific extensions over ../assets/styles.css (token-only) */
 
+.snapshot-note {
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber);
+  border-radius: var(--radius);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.snapshot-note strong {
+  color: var(--amber);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-right: 6px;
+}
+
 .toolbar-controls {
   display: flex;
   flex-wrap: wrap;
