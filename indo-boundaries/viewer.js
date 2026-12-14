@@ -34,6 +34,10 @@
     hoveredLayer: null,
     searchMatches: [],
     searchIndex: -1,
+    searchSubdistricts: null,
+    searchVillages: null,
+    searchLoadPromise: null,
+    pendingJump: null,
   };
 
   const layerMetaEl = document.getElementById('layer-meta');
@@ -1254,6 +1258,105 @@
     map.setPaintProperty('villages-label', 'text-halo-color', c.labelHalo);
   }
 
+  function ensureDeepSearchLoaded() {
+    if (state.searchLoadPromise || !state.manifest || !state.manifest.layers) {
+      return state.searchLoadPromise;
+    }
+    const subUrl = state.manifest.layers.searchSubdistricts;
+    const vilUrl = state.manifest.layers.searchVillages;
+    if (!subUrl && !vilUrl) return null;
+
+    const loadOne = (url) =>
+      url ? fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
+
+    state.searchLoadPromise = Promise.all([loadOne(subUrl), loadOne(vilUrl)]).then(([subs, vils]) => {
+      if (Array.isArray(subs)) {
+        subs.forEach((r) => {
+          r.push(r[0].toLowerCase(), r[1].toLowerCase());
+        });
+        state.searchSubdistricts = subs;
+      }
+      if (Array.isArray(vils)) {
+        vils.forEach((r) => {
+          r.push(r[0].toLowerCase(), r[1].toLowerCase());
+        });
+        state.searchVillages = vils;
+      }
+      if (searchInput && searchInput.value.trim()) {
+        renderSearchResults(searchInput.value);
+      }
+    });
+    return state.searchLoadPromise;
+  }
+
+  function resolvePendingJump() {
+    const pending = state.pendingJump;
+    const map = state.map;
+    if (!pending || !map || state.activeLayer !== pending.layer) return;
+
+    const targetLayer = `${pending.layer}-fill`;
+    if (!map.getLayer(targetLayer)) return;
+    const feats = map.queryRenderedFeatures({ layers: [targetLayer] });
+    const match = feats.find((f) => f.properties && f.properties[pending.codeKey] === pending.code);
+    if (!match) return;
+
+    const fid = match.id != null ? Number(match.id) : Number(match.properties && match.properties.fid);
+    state.pendingJump = null;
+    if (Number.isFinite(fid)) {
+      clearSelectionState();
+      state.selected = { layer: pending.layer, fid };
+      map.setFeatureState(
+        { source: LAYER_SOURCE_NAME[pending.layer] || 'indo', sourceLayer: pending.layer, id: fid },
+        { selected: true },
+      );
+      renderSelectedInspector(pending.layer, { fid, props: match.properties || pending.fallbackProps });
+    }
+  }
+
+  function selectSearchMatch(m) {
+    if (!m) return;
+    searchInput.value = m.title;
+    closeSearchResults();
+    if (m.layer === 'provinces' || m.layer === 'districts') {
+      state.pendingJump = null;
+      selectFeature(m.layer, m.fid, true);
+      return;
+    }
+
+    if (state.activeLayer !== m.layer) {
+      setActiveLayer(m.layer, true);
+    }
+    clearSelectionState();
+    state.pendingJump = {
+      layer: m.layer,
+      codeKey: m.layer === 'subdistricts' ? 'KDCPUM' : 'KDEPUM',
+      code: m.code,
+      fallbackProps: m.fallbackProps,
+    };
+    renderSelectedInspector(m.layer, { fid: null, props: m.fallbackProps });
+
+    const b = m.bbox;
+    if (state.map && Array.isArray(b) && b.length === 4) {
+      const minTargetZoom = (LAYER_MIN_ZOOM[m.layer] || 8) + 0.5;
+      state.map.once('moveend', () => {
+        if (state.map && state.map.getZoom() < minTargetZoom) {
+          state.map.easeTo({ zoom: minTargetZoom, duration: 250 });
+        }
+      });
+      state.map.fitBounds(
+        [
+          [b[0], b[1]],
+          [b[2], b[3]],
+        ],
+        {
+          padding: 48,
+          duration: 450,
+          maxZoom: m.layer === 'subdistricts' ? 11.5 : 13.5,
+        },
+      );
+    }
+  }
+
   function closeSearchResults() {
     state.searchMatches = [];
     state.searchIndex = -1;
@@ -1271,7 +1374,10 @@
       return;
     }
 
+    ensureDeepSearchLoaded();
+
     const matches = [];
+    const maxTotal = 10;
     for (const p of state.catalog.provinces) {
       if (p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q)) {
         matches.push({ layer: 'provinces', fid: p.fid, title: p.name, meta: `Prov · ${p.code}` });
@@ -1292,7 +1398,74 @@
       }
     }
 
-    state.searchMatches = matches.slice(0, 8);
+    if (q.length >= 2 && state.searchSubdistricts && matches.length < maxTotal) {
+      const prefixSubs = [];
+      const otherSubs = [];
+      for (const r of state.searchSubdistricts) {
+        const nameLower = r[5];
+        const codeLower = r[6];
+        if (nameLower.startsWith(q) || codeLower.startsWith(q)) {
+          prefixSubs.push(r);
+        } else if (nameLower.includes(q) || codeLower.includes(q)) {
+          otherSubs.push(r);
+        }
+        if (prefixSubs.length >= maxTotal) break;
+      }
+      for (const r of prefixSubs.concat(otherSubs)) {
+        if (matches.length >= maxTotal) break;
+        const kdpkab = r[1].split('.').slice(0, 2).join('.');
+        matches.push({
+          layer: 'subdistricts',
+          code: r[1],
+          bbox: r[4],
+          title: `${r[0]} (${r[2]})`,
+          meta: `Subdistrict · ${r[1]}`,
+          fallbackProps: {
+            WADMKC: r[0],
+            KDCPUM: r[1],
+            WADMKK: r[2],
+            KDPPUM: r[3],
+            KDPKAB: kdpkab,
+          },
+        });
+      }
+    }
+
+    if (q.length >= 2 && state.searchVillages && matches.length < maxTotal) {
+      const prefixVils = [];
+      const otherVils = [];
+      for (const r of state.searchVillages) {
+        const nameLower = r[6];
+        const codeLower = r[7];
+        if (nameLower.startsWith(q) || codeLower.startsWith(q)) {
+          prefixVils.push(r);
+        } else if (nameLower.includes(q) || codeLower.includes(q)) {
+          otherVils.push(r);
+        }
+        if (prefixVils.length >= maxTotal) break;
+      }
+      for (const r of prefixVils.concat(otherVils)) {
+        if (matches.length >= maxTotal) break;
+        const kdcpum = r[1].split('.').slice(0, 3).join('.');
+        matches.push({
+          layer: 'villages',
+          code: r[1],
+          bbox: r[5],
+          title: `${r[0]} (${r[2]}, ${r[3]})`,
+          meta: `Village · ${r[1]}`,
+          fallbackProps: {
+            WADMKD: r[0],
+            KDEPUM: r[1],
+            WADMKC: r[2],
+            WADMKK: r[3],
+            KDPKAB: r[4],
+            KDCPUM: kdcpum,
+          },
+        });
+      }
+    }
+
+    state.searchMatches = matches.slice(0, maxTotal);
     state.searchIndex = state.searchMatches.length ? 0 : -1;
     while (searchList.firstChild) searchList.removeChild(searchList.firstChild);
 
@@ -1318,11 +1491,7 @@
 
       btn.appendChild(titleSpan);
       btn.appendChild(metaSpan);
-      btn.addEventListener('click', () => {
-        searchInput.value = m.title;
-        closeSearchResults();
-        selectFeature(m.layer, m.fid, true);
-      });
+      btn.addEventListener('click', () => selectSearchMatch(m));
       li.appendChild(btn);
       searchList.appendChild(li);
     });
@@ -1358,6 +1527,7 @@
     });
 
     map.on('zoom', updateZoomHint);
+    map.on('idle', resolvePendingJump);
 
     map.on('error', (ev) => {
       if (ev && ev.error && !map.loaded()) {
@@ -1448,6 +1618,7 @@
     }
 
     if (searchInput) {
+      searchInput.addEventListener('focus', ensureDeepSearchLoaded);
       searchInput.addEventListener('input', () => {
         renderSearchResults(searchInput.value);
       });
@@ -1465,10 +1636,7 @@
           updateSearchHighlight();
         } else if (ev.key === 'Enter' && state.searchIndex >= 0) {
           ev.preventDefault();
-          const chosen = state.searchMatches[state.searchIndex];
-          searchInput.value = chosen.title;
-          closeSearchResults();
-          selectFeature(chosen.layer, chosen.fid, true);
+          selectSearchMatch(state.searchMatches[state.searchIndex]);
         } else if (ev.key === 'Escape') {
           closeSearchResults();
         }

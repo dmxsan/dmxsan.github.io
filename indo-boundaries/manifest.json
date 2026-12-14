@@ -20,6 +20,8 @@
     "subdistricts": "https://layers.dmxsan.dev/boundaries/id-subdistricts-v2026.06.pmtiles",
     "villages": "https://layers.dmxsan.dev/boundaries/id-villages-v2026.06.pmtiles",
     "labels": "https://layers.dmxsan.dev/boundaries/id-labels-v2026.06.pmtiles",
+    "searchSubdistricts": "https://layers.dmxsan.dev/boundaries/search-subdistricts-v2026.06.json",
+    "searchVillages": "https://layers.dmxsan.dev/boundaries/search-villages-v2026.06.json",
     "basemap": "https://layers.dmxsan.dev/basemaps/sea-muted-v1.pmtiles",
     "glyphs": "https://layers.dmxsan.dev/glyphs/{fontstack}/{range}.pbf"
   },
