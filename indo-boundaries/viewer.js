@@ -656,6 +656,7 @@
         'villages-line',
         'subdistricts-context-line',
         'districts-context-line',
+        'districts-label',
         'subdistricts-label',
         'villages-label',
       ],
