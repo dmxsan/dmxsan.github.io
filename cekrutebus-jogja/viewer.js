@@ -69,6 +69,8 @@
     selectedType: null,
     selectedStopId: null,
     selectedCorridorName: null,
+    activeStopIds: null,
+    activeRouteNames: null,
     searchMatches: [],
     searchIndex: -1,
     photoObjectUrl: null,
@@ -379,6 +381,20 @@
         'routes-dimmed',
         opRoutes ? ['all', opRoutes, ['!=', ['get', 'name'], activeCorridor]] : ['!=', ['get', 'name'], activeCorridor],
       );
+    } else if (state.selectedType === 'stop' && Array.isArray(state.activeRouteNames)) {
+      if (state.activeRouteNames.length > 0) {
+        const matchRoutes = ['in', ['get', 'name'], ['literal', state.activeRouteNames]];
+        const activeFilter = opRoutes ? ['all', opRoutes, matchRoutes] : matchRoutes;
+        const dimmedFilter = opRoutes ? ['all', opRoutes, ['!', matchRoutes]] : ['!', matchRoutes];
+        map.setFilter('routes-active', activeFilter);
+        map.setFilter('routes-label', activeFilter);
+        map.setPaintProperty('routes-active', 'line-width', ['interpolate', ['linear'], ['zoom'], 11, 3.2, 15, 5.2]);
+        map.setFilter('routes-dimmed', dimmedFilter);
+      } else {
+        map.setFilter('routes-active', ['==', ['get', 'name'], '__none__']);
+        map.setFilter('routes-label', ['==', ['get', 'name'], '__none__']);
+        map.setFilter('routes-dimmed', opRoutes);
+      }
     } else {
       map.setFilter('routes-active', opRoutes);
       map.setFilter('routes-label', opRoutes);
@@ -388,19 +404,52 @@
 
     const stopFilter = state.typologyFilter === 'all' ? null : ['==', ['get', 'tipologi'], state.typologyFilter];
     map.setFilter('stops-circle', stopFilter);
-    map.setFilter('stops-label', stopFilter);
 
     const selId = state.selectedType === 'stop' && state.selectedStopId !== null ? state.selectedStopId : -1;
     const bgColor = cssVar('--bg', 'rgb(245, 246, 242)');
     const nirColor = cssVar('--nir', 'rgb(158, 59, 75)');
-    map.setPaintProperty('stops-circle', 'circle-radius', [
-      'interpolate',
-      ['linear'],
-      ['zoom'],
-      11, ['case', ['==', ['get', 'id'], selId], 8, 3.2],
-      14.5, ['case', ['==', ['get', 'id'], selId], 8, 5.2],
-      17, ['case', ['==', ['get', 'id'], selId], 8, 6.8],
-    ]);
+
+    if (Array.isArray(state.activeStopIds) && (activeCorridor || state.selectedType === 'stop')) {
+      const onCorridor = ['in', ['get', 'id'], ['literal', state.activeStopIds]];
+      map.setFilter('stops-label', stopFilter ? ['all', stopFilter, onCorridor] : onCorridor);
+      map.setPaintProperty('stops-circle', 'circle-radius', [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        11, ['case', ['==', ['get', 'id'], selId], 8, onCorridor, 3.8, 1.8],
+        14.5, ['case', ['==', ['get', 'id'], selId], 8, onCorridor, 5.8, 2.2],
+        17, ['case', ['==', ['get', 'id'], selId], 8, onCorridor, 7.2, 2.5],
+      ]);
+      map.setPaintProperty('stops-circle', 'circle-opacity', [
+        'case',
+        ['==', ['get', 'id'], selId],
+        1,
+        onCorridor,
+        1,
+        0.18,
+      ]);
+      map.setPaintProperty('stops-circle', 'circle-stroke-opacity', [
+        'case',
+        ['==', ['get', 'id'], selId],
+        1,
+        onCorridor,
+        1,
+        0.18,
+      ]);
+    } else {
+      map.setFilter('stops-label', stopFilter);
+      map.setPaintProperty('stops-circle', 'circle-radius', [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        11, 3.2,
+        14.5, 5.2,
+        17, 6.8,
+      ]);
+      map.setPaintProperty('stops-circle', 'circle-opacity', 1);
+      map.setPaintProperty('stops-circle', 'circle-stroke-opacity', 1);
+    }
+
     map.setPaintProperty('stops-circle', 'circle-stroke-color', [
       'case',
       ['==', ['get', 'id'], selId],
@@ -494,6 +543,8 @@
           state.selectedType = null;
           state.selectedStopId = null;
           state.selectedCorridorName = null;
+          state.activeStopIds = null;
+          state.activeRouteNames = null;
           renderDefaultInspector();
           updateMetaHeader();
           applyMapFilters();
@@ -571,6 +622,8 @@
     state.selectedType = 'stop';
     state.selectedStopId = props.id ?? null;
     state.selectedCorridorName = null;
+    state.corridorFilter = '';
+    state.activeStopIds = null;
 
     clearInspectorDetails();
     inspTitle.replaceChildren();
@@ -593,10 +646,27 @@
     addFacilityPill('Parking', props.parkir);
 
     const routes = state.routesData ? state.routesData.features : [];
-    const nearby = routes
-      .filter((rf) => pointToRouteMeters([lon, lat], rf.geometry) <= STOP_CORRIDOR_RADIUS_M)
+    const nearbyRouteFeatures = routes.filter(
+      (rf) => pointToRouteMeters([lon, lat], rf.geometry) <= STOP_CORRIDOR_RADIUS_M,
+    );
+    const nearby = nearbyRouteFeatures
       .map((rf) => String(rf.properties.name))
       .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    state.activeRouteNames = nearby;
+
+    const allStops = state.stopsData ? state.stopsData.features : [];
+    const activeIds = new Set();
+    if (props.id !== undefined && props.id !== null) activeIds.add(props.id);
+    if (nearbyRouteFeatures.length > 0) {
+      allStops.forEach((sf) => {
+        const sc = sf.geometry.coordinates;
+        if (nearbyRouteFeatures.some((rf) => pointToRouteMeters(sc, rf.geometry) <= STOP_CORRIDOR_RADIUS_M)) {
+          activeIds.add(sf.properties.id);
+        }
+      });
+    }
+    state.activeStopIds = [...activeIds];
+    syncCorridorChips();
 
     if (nearby.length > 0) {
       inspCorridors.hidden = false;
@@ -708,6 +778,8 @@
     const stopsAlong = stops
       .filter((sf) => pointToRouteMeters(sf.geometry.coordinates, feature.geometry) <= STOP_CORRIDOR_RADIUS_M)
       .sort((a, b) => String(a.properties.nama).localeCompare(String(b.properties.nama)));
+    state.activeStopIds = stopsAlong.map((sf) => sf.properties.id);
+    state.activeRouteNames = null;
 
     addMetaItem('Corridor', name);
     addMetaItem('Stops within 110 m', String(stopsAlong.length));
@@ -758,6 +830,8 @@
     state.selectedType = null;
     state.selectedStopId = null;
     state.selectedCorridorName = null;
+    state.activeStopIds = null;
+    state.activeRouteNames = null;
 
     operatorButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.operator === 'all')));
     typologyButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.typology === 'all')));
@@ -944,8 +1018,11 @@
         state.selectedType = null;
         state.selectedStopId = null;
         state.selectedCorridorName = state.corridorFilter || null;
+        state.activeRouteNames = null;
+        if (!state.corridorFilter) state.activeStopIds = null;
         renderDefaultInspector();
         applyMapFilters();
+        syncCorridorChips();
         syncClearButton();
       }
     });
@@ -961,6 +1038,8 @@
       state.selectedType = null;
       state.selectedStopId = null;
       state.selectedCorridorName = null;
+      state.activeStopIds = null;
+      state.activeRouteNames = null;
       populateCorridorChips();
       renderDefaultInspector();
       updateMetaHeader();
