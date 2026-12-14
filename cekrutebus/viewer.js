@@ -1,0 +1,902 @@
+(() => {
+  const DEFAULT_CENTER = [110.367088, -7.782928];
+  const DEFAULT_ZOOM = 12.2;
+  const STOP_CORRIDOR_RADIUS_M = 110;
+
+  const CORRIDOR_COLORS = {
+    'Trans Jogja 1B': 'rgb(224, 91, 102)',
+    'Trans Jogja 2B': 'rgb(59, 155, 217)',
+    'Trans Jogja 3A': 'rgb(227, 107, 0)',
+    'Trans Jogja 3B': 'rgb(245, 158, 11)',
+    'Trans Jogja 4A': 'rgb(79, 148, 6)',
+    'Trans Jogja 4B': 'rgb(132, 204, 22)',
+    'Trans Jogja 5A': 'rgb(101, 163, 13)',
+    'Trans Jogja 5B': 'rgb(147, 51, 234)',
+    'Trans Jogja 6A': 'rgb(107, 66, 38)',
+    'Trans Jogja 6B': 'rgb(139, 115, 85)',
+    'Trans Jogja 7': 'rgb(185, 28, 28)',
+    'Trans Jogja 8': 'rgb(0, 94, 165)',
+    'Trans Jogja 9': 'rgb(13, 148, 136)',
+    'Trans Jogja 10': 'rgb(217, 119, 6)',
+    'Trans Jogja 11': 'rgb(158, 168, 20)',
+    'Trans Jogja 13': 'rgb(180, 138, 30)',
+    'Trans Jogja 14': 'rgb(63, 98, 18)',
+    'Trans Jogja 15': 'rgb(153, 27, 27)',
+    'Teman Bus K1J': 'rgb(220, 38, 38)',
+    'Teman Bus K2J': 'rgb(2, 132, 199)',
+    'Teman Bus K3J': 'rgb(146, 64, 14)',
+  };
+
+  const TIPOLOGI_META = {
+    'Tipologi 1': { color: 'rgb(255, 21, 0)', label: 'Permanent large shelter' },
+    'Tipologi 2': { color: 'rgb(255, 165, 0)', label: 'Non-permanent shelter' },
+    'Tipologi 3': { color: 'rgb(234, 179, 8)', label: 'Canopied TPB' },
+    'Tipologi 4': { color: 'rgb(22, 163, 74)', label: 'Portable TPB' },
+    'Tipologi 5': { color: 'rgb(37, 99, 235)', label: 'Unmarked stop' },
+  };
+
+  const layerMetaEl = document.getElementById('layer-meta');
+  const operatorButtons = [...document.querySelectorAll('[data-operator]')];
+  const corridorSelect = document.getElementById('corridor-select');
+  const resetViewBtn = document.getElementById('reset-view-btn');
+  const searchInput = document.getElementById('transit-search');
+  const searchList = document.getElementById('transit-results');
+  const clearSelBtn = document.getElementById('clear-selection-btn');
+  const mapCanvasEl = document.getElementById('map-canvas');
+  const mapZoomHint = document.getElementById('map-zoom-hint');
+  const mapHoverTag = document.getElementById('map-hover-tag');
+  const mapStatus = document.getElementById('map-status');
+  const typologyButtons = [...document.querySelectorAll('[data-typology]')];
+
+  const inspTitle = document.getElementById('insp-title');
+  const inspSub = document.getElementById('insp-sub');
+  const inspCode = document.getElementById('insp-code');
+  const inspMeta = document.getElementById('insp-meta');
+  const inspFacilities = document.getElementById('insp-facilities');
+  const inspCorridors = document.getElementById('insp-corridors');
+  const inspActions = document.getElementById('insp-actions');
+  const inspPhotoWrap = document.getElementById('insp-photo-wrap');
+
+  if (!mapCanvasEl) return;
+
+  const state = {
+    map: null,
+    routesData: null,
+    stopsData: null,
+    operatorFilter: 'all',
+    corridorFilter: '',
+    typologyFilter: 'all',
+    selectedType: null,
+    selectedStopId: null,
+    selectedCorridorName: null,
+    searchMatches: [],
+    searchIndex: -1,
+  };
+
+  function cssVar(name, fallback) {
+    const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return val || fallback;
+  }
+
+  function isDarkTheme() {
+    return document.documentElement.dataset.theme === 'dark';
+  }
+
+  function getOperatorGroup(routeName) {
+    return String(routeName || '').startsWith('Teman Bus') ? 'Teman Bus' : 'Trans Jogja';
+  }
+
+  function corridorColor(name) {
+    return CORRIDOR_COLORS[name] || cssVar('--muted', 'rgb(83, 91, 94)');
+  }
+
+  function setSwatchColors() {
+    document.querySelectorAll('[data-tipologi-sw]').forEach((el) => {
+      const key = el.getAttribute('data-tipologi-sw');
+      if (TIPOLOGI_META[key]) {
+        el.style.background = TIPOLOGI_META[key].color;
+      }
+    });
+  }
+
+  function lonLatToMeters(lon, lat) {
+    const rad = Math.PI / 180;
+    const x = lon * 111320 * Math.cos(lat * rad);
+    const y = lat * 110574;
+    return [x, y];
+  }
+
+  function pointToSegmentMeters(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.hypot(px - ax, py - ay);
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+
+  function pointToRouteMeters(stopLonLat, routeGeom) {
+    if (!routeGeom || !Array.isArray(routeGeom.coordinates)) return Infinity;
+    const [px, py] = lonLatToMeters(stopLonLat[0], stopLonLat[1]);
+    const lines = routeGeom.type === 'MultiLineString' ? routeGeom.coordinates : [routeGeom.coordinates];
+    let best = Infinity;
+    for (const line of lines) {
+      for (let i = 0; i < line.length - 1; i += 1) {
+        const [ax, ay] = lonLatToMeters(line[i][0], line[i][1]);
+        const [bx, by] = lonLatToMeters(line[i + 1][0], line[i + 1][1]);
+        const d = pointToSegmentMeters(px, py, ax, ay, bx, by);
+        if (d < best) best = d;
+      }
+    }
+    return best;
+  }
+
+  function routeBounds(feature) {
+    const coords = [];
+    const geom = feature && feature.geometry;
+    if (!geom) return null;
+    const lines = geom.type === 'MultiLineString' ? geom.coordinates : [geom.coordinates];
+    for (const line of lines) {
+      for (const pt of line) coords.push(pt);
+    }
+    if (!coords.length) return null;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const [x, y] of coords) {
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+    return [
+      [minX, minY],
+      [maxX, maxY],
+    ];
+  }
+
+  function buildRouteColorExpr() {
+    const expr = ['match', ['get', 'name']];
+    Object.entries(CORRIDOR_COLORS).forEach(([name, color]) => {
+      expr.push(name, color);
+    });
+    expr.push('rgb(83, 91, 94)');
+    return expr;
+  }
+
+  function buildStopColorExpr() {
+    const expr = ['match', ['get', 'tipologi']];
+    Object.entries(TIPOLOGI_META).forEach(([tip, info]) => {
+      expr.push(tip, info.color);
+    });
+    expr.push('rgb(83, 91, 94)');
+    return expr;
+  }
+
+  function buildMapStyle(routesGeoJson, stopsGeoJson) {
+    const dark = isDarkTheme();
+    const bgColor = cssVar('--bg', 'rgb(245, 246, 242)');
+    const inkColor = cssVar('--ink', 'rgb(20, 24, 26)');
+    const nirColor = cssVar('--nir', 'rgb(158, 59, 75)');
+
+    return {
+      version: 8,
+      glyphs: 'https://layers.dmxsan.dev/glyphs/{fontstack}/{range}.pbf',
+      sources: {
+        osm: {
+          type: 'raster',
+          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+          tileSize: 256,
+          attribution: '&copy; OpenStreetMap contributors',
+        },
+        routes: {
+          type: 'geojson',
+          data: routesGeoJson,
+        },
+        stops: {
+          type: 'geojson',
+          data: stopsGeoJson,
+        },
+      },
+      layers: [
+        {
+          id: 'bg-canvas',
+          type: 'background',
+          paint: { 'background-color': bgColor },
+        },
+        {
+          id: 'osm-basemap',
+          type: 'raster',
+          source: 'osm',
+          paint: {
+            'raster-opacity': dark ? 0.34 : 0.72,
+            'raster-saturation': -0.65,
+            'raster-contrast': dark ? 0.25 : -0.05,
+            'raster-brightness-min': dark ? 0.0 : 0.08,
+            'raster-brightness-max': dark ? 0.45 : 1.0,
+          },
+        },
+        {
+          id: 'routes-dimmed',
+          type: 'line',
+          source: 'routes',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': 'rgba(110, 120, 115, 0.28)',
+            'line-width': 2,
+          },
+          filter: ['==', ['get', 'name'], '__none__'],
+        },
+        {
+          id: 'routes-active',
+          type: 'line',
+          source: 'routes',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': buildRouteColorExpr(),
+            'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2.2, 15, 4.5],
+            'line-opacity': 0.9,
+          },
+        },
+        {
+          id: 'stops-circle',
+          type: 'circle',
+          source: 'stops',
+          paint: {
+            'circle-color': buildStopColorExpr(),
+            'circle-radius': [
+              'case',
+              ['==', ['get', 'id'], -1],
+              7.5,
+              ['interpolate', ['linear'], ['zoom'], 11, 3.2, 14.5, 5.2, 17, 6.8],
+            ],
+            'circle-stroke-color': ['case', ['==', ['get', 'id'], -1], nirColor, bgColor],
+            'circle-stroke-width': ['case', ['==', ['get', 'id'], -1], 2.5, 1.4],
+          },
+        },
+        {
+          id: 'stops-label',
+          type: 'symbol',
+          source: 'stops',
+          minzoom: 14.8,
+          layout: {
+            'text-field': ['get', 'nama'],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': 11,
+            'text-offset': [0, -1.1],
+            'text-anchor': 'bottom',
+            'text-optional': true,
+          },
+          paint: {
+            'text-color': inkColor,
+            'text-halo-color': bgColor,
+            'text-halo-width': 2,
+          },
+        },
+      ],
+    };
+  }
+
+  function applyThemeToMap() {
+    const map = state.map;
+    if (!map || !map.isStyleLoaded()) return;
+    const dark = isDarkTheme();
+    const bgColor = cssVar('--bg', 'rgb(245, 246, 242)');
+    const inkColor = cssVar('--ink', 'rgb(20, 24, 26)');
+    map.setPaintProperty('bg-canvas', 'background-color', bgColor);
+    map.setPaintProperty('osm-basemap', 'raster-opacity', dark ? 0.34 : 0.72);
+    map.setPaintProperty('osm-basemap', 'raster-contrast', dark ? 0.25 : -0.05);
+    map.setPaintProperty('osm-basemap', 'raster-brightness-max', dark ? 0.45 : 1.0);
+    map.setPaintProperty('stops-label', 'text-color', inkColor);
+    map.setPaintProperty('stops-label', 'text-halo-color', bgColor);
+  }
+
+  function applyMapFilters() {
+    const map = state.map;
+    if (!map || !map.isStyleLoaded()) return;
+
+    const opRoutes =
+      state.operatorFilter === 'all'
+        ? null
+        : state.operatorFilter === 'Teman Bus'
+          ? ['==', ['slice', ['get', 'name'], 0, 9], 'Teman Bus']
+          : ['!=', ['slice', ['get', 'name'], 0, 9], 'Teman Bus'];
+
+    const activeCorridor = state.corridorFilter || state.selectedCorridorName;
+    if (activeCorridor) {
+      map.setFilter('routes-active', ['==', ['get', 'name'], activeCorridor]);
+      map.setPaintProperty('routes-active', 'line-width', 5);
+      map.setFilter(
+        'routes-dimmed',
+        opRoutes ? ['all', opRoutes, ['!=', ['get', 'name'], activeCorridor]] : ['!=', ['get', 'name'], activeCorridor],
+      );
+    } else {
+      map.setFilter('routes-active', opRoutes);
+      map.setPaintProperty('routes-active', 'line-width', ['interpolate', ['linear'], ['zoom'], 11, 2.2, 15, 4.5]);
+      map.setFilter('routes-dimmed', ['==', ['get', 'name'], '__none__']);
+    }
+
+    const stopFilter = state.typologyFilter === 'all' ? null : ['==', ['get', 'tipologi'], state.typologyFilter];
+    map.setFilter('stops-circle', stopFilter);
+    map.setFilter('stops-label', stopFilter);
+
+    const selId = state.selectedType === 'stop' && state.selectedStopId !== null ? state.selectedStopId : -1;
+    const bgColor = cssVar('--bg', 'rgb(245, 246, 242)');
+    const nirColor = cssVar('--nir', 'rgb(158, 59, 75)');
+    map.setPaintProperty('stops-circle', 'circle-radius', [
+      'case',
+      ['==', ['get', 'id'], selId],
+      8,
+      ['interpolate', ['linear'], ['zoom'], 11, 3.2, 14.5, 5.2, 17, 6.8],
+    ]);
+    map.setPaintProperty('stops-circle', 'circle-stroke-color', [
+      'case',
+      ['==', ['get', 'id'], selId],
+      nirColor,
+      bgColor,
+    ]);
+    map.setPaintProperty('stops-circle', 'circle-stroke-width', [
+      'case',
+      ['==', ['get', 'id'], selId],
+      2.6,
+      1.4,
+    ]);
+  }
+
+  function updateZoomHint() {
+    if (!state.map) return;
+    mapZoomHint.hidden = state.map.getZoom() >= 13;
+  }
+
+  function updateMetaHeader() {
+    const routes = state.routesData ? state.routesData.features : [];
+    const stops = state.stopsData ? state.stopsData.features : [];
+    const visibleRoutes = routes.filter(
+      (f) => state.operatorFilter === 'all' || getOperatorGroup(f.properties.name) === state.operatorFilter,
+    ).length;
+    const visibleStops = stops.filter(
+      (f) => state.typologyFilter === 'all' || f.properties.tipologi === state.typologyFilter,
+    ).length;
+    const parts = [
+      state.corridorFilter || `${visibleRoutes} corridor${visibleRoutes === 1 ? '' : 's'}`,
+      `${visibleStops} stop${visibleStops === 1 ? '' : 's'}`,
+      '2023 survey',
+    ];
+    layerMetaEl.textContent = parts.join(' \u00b7 ');
+  }
+
+  function syncClearButton() {
+    const dirty =
+      Boolean(state.selectedType) ||
+      Boolean(state.corridorFilter) ||
+      state.typologyFilter !== 'all' ||
+      state.operatorFilter !== 'all';
+    clearSelBtn.hidden = !dirty;
+  }
+
+  function populateCorridorSelect() {
+    const routes = state.routesData ? state.routesData.features : [];
+    const current = corridorSelect.value;
+    corridorSelect.replaceChildren();
+    const filtered = routes
+      .filter((f) => state.operatorFilter === 'all' || getOperatorGroup(f.properties.name) === state.operatorFilter)
+      .sort((a, b) => String(a.properties.name).localeCompare(String(b.properties.name), undefined, { numeric: true }));
+
+    const allOpt = document.createElement('option');
+    allOpt.value = '';
+    allOpt.textContent = `All ${filtered.length} corridors`;
+    corridorSelect.appendChild(allOpt);
+
+    filtered.forEach((f) => {
+      const opt = document.createElement('option');
+      opt.value = f.properties.name;
+      opt.textContent = f.properties.name;
+      corridorSelect.appendChild(opt);
+    });
+
+    if ([...corridorSelect.options].some((o) => o.value === current)) {
+      corridorSelect.value = current;
+    } else {
+      corridorSelect.value = '';
+      state.corridorFilter = '';
+    }
+  }
+
+  function clearInspectorDetails() {
+    inspMeta.replaceChildren();
+    inspFacilities.replaceChildren();
+    inspFacilities.hidden = true;
+    inspCorridors.replaceChildren();
+    inspCorridors.hidden = true;
+    inspActions.replaceChildren();
+    inspPhotoWrap.replaceChildren();
+    inspPhotoWrap.hidden = true;
+  }
+
+  function renderDefaultInspector() {
+    clearInspectorDetails();
+    inspTitle.replaceChildren('Select a stop or corridor');
+    inspSub.textContent = 'Trans Jogja & Teman Bus \u00b7 Greater Yogyakarta';
+    inspCode.textContent = 'EPSG:4326';
+    const hint = document.createElement('span');
+    hint.textContent = 'Click any stop or corridor on the map, filter by corridor above, or search a stop name.';
+    inspMeta.appendChild(hint);
+  }
+
+  function addMetaItem(label, value) {
+    const span = document.createElement('span');
+    span.textContent = `${label}: `;
+    const strong = document.createElement('strong');
+    strong.textContent = value;
+    span.appendChild(strong);
+    inspMeta.appendChild(span);
+  }
+
+  function addFacilityPill(label, rawVal) {
+    const isYes = String(rawVal || '').toLowerCase() === 'ya';
+    const pill = document.createElement('span');
+    pill.className = isYes ? 'fac-pill is-yes' : 'fac-pill';
+    pill.textContent = `${label}: ${isYes ? 'Yes' : 'No'}`;
+    inspFacilities.appendChild(pill);
+  }
+
+  function makeCorridorPill(name, onClick) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'corridor-pill';
+    const sw = document.createElement('span');
+    sw.className = 'leg-sw-round';
+    sw.style.background = corridorColor(name);
+    btn.appendChild(sw);
+    btn.appendChild(document.createTextNode(name));
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
+  function selectStop(feature, zoomTo) {
+    const props = feature.properties || {};
+    const coords = feature.geometry.coordinates;
+    const lon = Number(coords[0]);
+    const lat = Number(coords[1]);
+    const tipologi = String(props.tipologi || 'Unknown');
+    const tipMeta = TIPOLOGI_META[tipologi] || { color: 'rgb(83, 91, 94)', label: 'Bus stop' };
+
+    state.selectedType = 'stop';
+    state.selectedStopId = props.id ?? null;
+    state.selectedCorridorName = null;
+
+    clearInspectorDetails();
+    inspTitle.replaceChildren();
+    const sw = document.createElement('span');
+    sw.className = 'inspector-swatch';
+    sw.style.background = tipMeta.color;
+    inspTitle.appendChild(sw);
+    inspTitle.appendChild(document.createTextNode(String(props.nama || 'Bus Stop')));
+
+    inspSub.textContent = `${tipologi} \u00b7 ${tipMeta.label}`;
+    inspCode.textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+
+    addMetaItem('Stop ID', String(props.id ?? '-'));
+    addMetaItem('Coordinates', `${lat.toFixed(5)}\u00b0, ${lon.toFixed(5)}\u00b0`);
+
+    inspFacilities.hidden = false;
+    addFacilityPill('Ramp', props.rampa);
+    addFacilityPill('Canopy', props.kanopi);
+    addFacilityPill('Attendant', props.petugas);
+    addFacilityPill('Parking', props.parkir);
+
+    const routes = state.routesData ? state.routesData.features : [];
+    const nearby = routes
+      .filter((rf) => pointToRouteMeters([lon, lat], rf.geometry) <= STOP_CORRIDOR_RADIUS_M)
+      .map((rf) => String(rf.properties.name))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+    if (nearby.length > 0) {
+      inspCorridors.hidden = false;
+      const lbl = document.createElement('span');
+      lbl.className = 'map-search-meta';
+      lbl.style.alignSelf = 'center';
+      lbl.textContent = 'Nearby corridors:';
+      inspCorridors.appendChild(lbl);
+      nearby.forEach((cName) => {
+        inspCorridors.appendChild(
+          makeCorridorPill(cName, () => {
+            const rf = routes.find((f) => f.properties.name === cName);
+            if (rf) selectCorridor(rf, true);
+          }),
+        );
+      });
+    }
+
+    if (Array.isArray(props.photos) && props.photos.length > 0 && props.photos[0] && props.photos[0].file) {
+      const p = props.photos[0];
+      const card = document.createElement('a');
+      card.className = 'inspector-photo-card';
+      card.href = p.file;
+      card.target = '_blank';
+      card.rel = 'noopener noreferrer';
+
+      const img = document.createElement('img');
+      img.src = p.file;
+      img.alt = p.dir || String(props.nama || 'Bus stop photo');
+      img.loading = 'lazy';
+      card.appendChild(img);
+
+      const cap = document.createElement('span');
+      cap.className = 'inspector-photo-caption';
+      cap.textContent = 'Field photo (open full size \u2197)';
+      card.appendChild(cap);
+
+      inspPhotoWrap.appendChild(card);
+      inspPhotoWrap.hidden = false;
+    }
+
+    const zoomBtn = document.createElement('button');
+    zoomBtn.type = 'button';
+    zoomBtn.className = 'btn-primary';
+    zoomBtn.textContent = 'Zoom to stop';
+    zoomBtn.addEventListener('click', () => {
+      if (state.map) state.map.flyTo({ center: [lon, lat], zoom: Math.max(state.map.getZoom(), 16.2) });
+    });
+    inspActions.appendChild(zoomBtn);
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn-secondary';
+    copyBtn.textContent = 'Copy coordinates';
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(`${lat.toFixed(6)}, ${lon.toFixed(6)}`);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy coordinates';
+        }, 1500);
+      } catch {}
+    });
+    inspActions.appendChild(copyBtn);
+
+    if (zoomTo && state.map) {
+      state.map.flyTo({ center: [lon, lat], zoom: Math.max(state.map.getZoom(), 15.8) });
+    }
+
+    applyMapFilters();
+    syncClearButton();
+  }
+
+  function selectCorridor(feature, fitView) {
+    const props = feature.properties || {};
+    const name = String(props.name || 'Corridor');
+    const operator = String(props.operator || getOperatorGroup(name));
+    const osmid = props.osmid;
+
+    state.selectedType = 'corridor';
+    state.selectedStopId = null;
+    state.selectedCorridorName = name;
+
+    if ([...corridorSelect.options].some((o) => o.value === name)) {
+      corridorSelect.value = name;
+      state.corridorFilter = name;
+    }
+
+    clearInspectorDetails();
+    inspTitle.replaceChildren();
+    const sw = document.createElement('span');
+    sw.className = 'inspector-swatch';
+    sw.style.background = corridorColor(name);
+    inspTitle.appendChild(sw);
+    inspTitle.appendChild(document.createTextNode(name));
+
+    inspSub.textContent = operator;
+    inspCode.textContent = osmid ? `OSM #${osmid}` : 'Route';
+
+    const stops = state.stopsData ? state.stopsData.features : [];
+    const stopsAlong = stops
+      .filter((sf) => pointToRouteMeters(sf.geometry.coordinates, feature.geometry) <= STOP_CORRIDOR_RADIUS_M)
+      .sort((a, b) => String(a.properties.nama).localeCompare(String(b.properties.nama)));
+
+    addMetaItem('Corridor', name);
+    addMetaItem('Stops within 110 m', String(stopsAlong.length));
+
+    if (stopsAlong.length > 0) {
+      inspCorridors.hidden = false;
+      stopsAlong.slice(0, 14).forEach((sf) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'corridor-pill';
+        btn.textContent = String(sf.properties.nama || 'Stop');
+        btn.addEventListener('click', () => selectStop(sf, true));
+        inspCorridors.appendChild(btn);
+      });
+      if (stopsAlong.length > 14) {
+        const more = document.createElement('span');
+        more.className = 'map-search-meta';
+        more.style.alignSelf = 'center';
+        more.textContent = `+${stopsAlong.length - 14} more on map`;
+        inspCorridors.appendChild(more);
+      }
+    }
+
+    const fitBtn = document.createElement('button');
+    fitBtn.type = 'button';
+    fitBtn.className = 'btn-primary';
+    fitBtn.textContent = 'Fit corridor to view';
+    fitBtn.addEventListener('click', () => {
+      const b = routeBounds(feature);
+      if (b && state.map) state.map.fitBounds(b, { padding: 36, maxZoom: 15 });
+    });
+    inspActions.appendChild(fitBtn);
+
+    if (fitView && state.map) {
+      const b = routeBounds(feature);
+      if (b) state.map.fitBounds(b, { padding: 36, maxZoom: 15 });
+    }
+
+    updateMetaHeader();
+    applyMapFilters();
+    syncClearButton();
+  }
+
+  function resetAll() {
+    state.operatorFilter = 'all';
+    state.corridorFilter = '';
+    state.typologyFilter = 'all';
+    state.selectedType = null;
+    state.selectedStopId = null;
+    state.selectedCorridorName = null;
+
+    operatorButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.operator === 'all')));
+    typologyButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.typology === 'all')));
+    populateCorridorSelect();
+    corridorSelect.value = '';
+    searchInput.value = '';
+    searchList.hidden = true;
+
+    renderDefaultInspector();
+    updateMetaHeader();
+    applyMapFilters();
+    syncClearButton();
+    if (state.map) state.map.flyTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM });
+  }
+
+  function renderSearchResults(query) {
+    const q = query.trim().toLowerCase();
+    searchList.replaceChildren();
+    state.searchMatches = [];
+    state.searchIndex = -1;
+
+    if (!q) {
+      searchList.hidden = true;
+      return;
+    }
+
+    const routes = state.routesData ? state.routesData.features : [];
+    const stops = state.stopsData ? state.stopsData.features : [];
+
+    const routeHits = routes
+      .filter((f) => String(f.properties.name || '').toLowerCase().includes(q))
+      .slice(0, 5)
+      .map((f) => ({ kind: 'corridor', label: String(f.properties.name), meta: String(f.properties.operator || 'Corridor'), feature: f }));
+
+    const stopHits = stops
+      .filter((f) => String(f.properties.nama || '').toLowerCase().includes(q))
+      .slice(0, 12)
+      .map((f) => ({ kind: 'stop', label: String(f.properties.nama), meta: String(f.properties.tipologi || 'Stop'), feature: f }));
+
+    const hits = [...routeHits, ...stopHits].slice(0, 12);
+    state.searchMatches = hits;
+
+    if (hits.length === 0) {
+      searchList.hidden = true;
+      return;
+    }
+
+    hits.forEach((item, idx) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'map-search-opt';
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', 'false');
+
+      const titleSpan = document.createElement('span');
+      titleSpan.textContent = item.label;
+      const metaSpan = document.createElement('span');
+      metaSpan.className = 'map-search-meta';
+      metaSpan.textContent = item.meta;
+
+      btn.appendChild(titleSpan);
+      btn.appendChild(metaSpan);
+      btn.addEventListener('click', () => chooseSearchItem(idx));
+      li.appendChild(btn);
+      searchList.appendChild(li);
+    });
+    searchList.hidden = false;
+  }
+
+  function chooseSearchItem(idx) {
+    const item = state.searchMatches[idx];
+    if (!item) return;
+    searchInput.value = item.label;
+    searchList.hidden = true;
+    if (item.kind === 'corridor') {
+      selectCorridor(item.feature, true);
+    } else {
+      selectStop(item.feature, true);
+    }
+  }
+
+  async function init() {
+    setSwatchColors();
+
+    try {
+      const [routesRes, stopsRes] = await Promise.all([
+        fetch('./data/rute_all.geojson'),
+        fetch('./data/halte_web_gis.geojson'),
+      ]);
+      if (!routesRes.ok || !stopsRes.ok) {
+        throw new Error('Failed to load transit GeoJSON');
+      }
+      state.routesData = await routesRes.json();
+      state.stopsData = await stopsRes.json();
+    } catch {
+      mapStatus.textContent = 'Failed to load transit GeoJSON layers.';
+      return;
+    }
+
+    populateCorridorSelect();
+    updateMetaHeader();
+
+    if (!window.maplibregl) {
+      mapStatus.textContent = 'MapLibre GL JS failed to load.';
+      return;
+    }
+
+    maplibregl.setWorkerUrl('../assets/vendor/maplibre-gl-csp-worker.js');
+    const map = new maplibregl.Map({
+      container: 'map-canvas',
+      style: buildMapStyle(state.routesData, state.stopsData),
+      center: DEFAULT_CENTER,
+      zoom: DEFAULT_ZOOM,
+      minZoom: 10,
+      maxZoom: 18.5,
+    });
+    state.map = map;
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+    map.on('load', () => {
+      mapStatus.hidden = true;
+      updateZoomHint();
+      applyMapFilters();
+    });
+
+    map.on('zoomend', updateZoomHint);
+
+    map.on('mousemove', (ev) => {
+      const stopHits = map.queryRenderedFeatures(ev.point, { layers: ['stops-circle'] });
+      if (stopHits.length > 0) {
+        const p = stopHits[0].properties || {};
+        map.getCanvas().style.cursor = 'pointer';
+        mapHoverTag.textContent = `${p.nama || 'Stop'} (${p.tipologi || ''})`;
+        mapHoverTag.hidden = false;
+        return;
+      }
+      const routeHits = map.queryRenderedFeatures(ev.point, { layers: ['routes-active'] });
+      if (routeHits.length > 0) {
+        const p = routeHits[0].properties || {};
+        map.getCanvas().style.cursor = 'pointer';
+        mapHoverTag.textContent = String(p.name || 'Corridor');
+        mapHoverTag.hidden = false;
+        return;
+      }
+      map.getCanvas().style.cursor = '';
+      mapHoverTag.hidden = true;
+    });
+
+    map.on('click', (ev) => {
+      const stopHits = map.queryRenderedFeatures(ev.point, { layers: ['stops-circle'] });
+      if (stopHits.length > 0) {
+        const sid = stopHits[0].properties && stopHits[0].properties.id;
+        const full = state.stopsData.features.find((f) => f.properties.id === sid) || stopHits[0];
+        selectStop(full, false);
+        return;
+      }
+      const routeHits = map.queryRenderedFeatures(ev.point, { layers: ['routes-active'] });
+      if (routeHits.length > 0) {
+        const rName = routeHits[0].properties && routeHits[0].properties.name;
+        const full = state.routesData.features.find((f) => f.properties.name === rName) || routeHits[0];
+        selectCorridor(full, false);
+        return;
+      }
+      if (state.selectedType) {
+        state.selectedType = null;
+        state.selectedStopId = null;
+        state.selectedCorridorName = state.corridorFilter || null;
+        renderDefaultInspector();
+        applyMapFilters();
+        syncClearButton();
+      }
+    });
+
+    window.addEventListener('dmxsan:themechange', applyThemeToMap);
+  }
+
+  operatorButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.operatorFilter = btn.dataset.operator || 'all';
+      operatorButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      state.selectedType = null;
+      state.selectedStopId = null;
+      state.selectedCorridorName = null;
+      populateCorridorSelect();
+      renderDefaultInspector();
+      updateMetaHeader();
+      applyMapFilters();
+      syncClearButton();
+    });
+  });
+
+  corridorSelect.addEventListener('change', () => {
+    const val = corridorSelect.value;
+    state.corridorFilter = val;
+    if (!val) {
+      state.selectedType = null;
+      state.selectedStopId = null;
+      state.selectedCorridorName = null;
+      renderDefaultInspector();
+      updateMetaHeader();
+      applyMapFilters();
+      syncClearButton();
+      return;
+    }
+    const routes = state.routesData ? state.routesData.features : [];
+    const feat = routes.find((f) => f.properties.name === val);
+    if (feat) selectCorridor(feat, true);
+  });
+
+  typologyButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.typologyFilter = btn.dataset.typology || 'all';
+      typologyButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      updateMetaHeader();
+      applyMapFilters();
+      syncClearButton();
+    });
+  });
+
+  resetViewBtn.addEventListener('click', resetAll);
+  clearSelBtn.addEventListener('click', resetAll);
+
+  searchInput.addEventListener('input', () => renderSearchResults(searchInput.value));
+  searchInput.addEventListener('keydown', (ev) => {
+    if (searchList.hidden || state.searchMatches.length === 0) return;
+    if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      state.searchIndex = (state.searchIndex + 1) % state.searchMatches.length;
+    } else if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      state.searchIndex = (state.searchIndex - 1 + state.searchMatches.length) % state.searchMatches.length;
+    } else if (ev.key === 'Enter' && state.searchIndex >= 0) {
+      ev.preventDefault();
+      chooseSearchItem(state.searchIndex);
+      return;
+    } else if (ev.key === 'Escape') {
+      searchList.hidden = true;
+      return;
+    } else {
+      return;
+    }
+    const opts = [...searchList.querySelectorAll('.map-search-opt')];
+    opts.forEach((el, i) => el.setAttribute('aria-selected', String(i === state.searchIndex)));
+    if (opts[state.searchIndex]) opts[state.searchIndex].scrollIntoView({ block: 'nearest' });
+  });
+
+  document.addEventListener('click', (ev) => {
+    if (!ev.target.closest('.map-search-wrap')) {
+      searchList.hidden = true;
+    }
+  });
+
+  init();
+})();

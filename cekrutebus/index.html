@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Yogyakarta Bus Network (CekRuteBus) | XLab</title>
+    <meta
+      name="description"
+      content="Interactive WebGIS explorer for Trans Jogja and Teman Bus corridors, 370 surveyed stops, accessibility facilities, and field survey photos across Greater Yogyakarta."
+    />
+    <meta name="author" content="Dimas Maulana Ichsan" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://lab.dmxsan.dev/cekrutebus/" />
+    <meta name="theme-color" content="#F5F6F2" />
+    <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/inter-latin-wght-normal.woff2" crossorigin="anonymous" />
+    <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/geist-mono-latin-wght-normal.woff2" crossorigin="anonymous" />
+    <link rel="icon" href="../favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="../favicon-48x48.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="../favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+    <link rel="alternate" type="text/plain" title="LLMs Index" href="../llms.txt" />
+    <meta property="og:site_name" content="XLab by dmxsan.dev" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Yogyakarta Bus Network (CekRuteBus) | XLab" />
+    <meta
+      property="og:description"
+      content="Interactive WebGIS explorer for Trans Jogja and Teman Bus corridors, 370 surveyed stops, accessibility facilities, and field survey photos across Greater Yogyakarta."
+    />
+    <meta property="og:url" content="https://lab.dmxsan.dev/cekrutebus/" />
+    <meta property="og:image" content="https://lab.dmxsan.dev/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Yogyakarta Bus Network interactive explorer on XLab by dmxsan.dev"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Yogyakarta Bus Network (CekRuteBus) | XLab" />
+    <meta
+      name="twitter:description"
+      content="Interactive WebGIS explorer for Trans Jogja and Teman Bus corridors, 370 surveyed stops, accessibility facilities, and field survey photos across Greater Yogyakarta."
+    />
+    <meta name="twitter:image" content="https://lab.dmxsan.dev/assets/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Yogyakarta Bus Network interactive explorer on XLab by dmxsan.dev"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://dmxsan.dev/#person",
+            "name": "Dimas Maulana Ichsan",
+            "alternateName": ["dmxsan"],
+            "url": "https://dmxsan.dev/",
+            "email": "mailto:hello@dmxsan.dev",
+            "image": "https://dmxsan.dev/icon-512.png",
+            "jobTitle": "Remote Sensing, GIS & GeoAI",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Yogyakarta",
+              "addressCountry": "ID"
+            },
+            "alumniOf": {
+              "@type": "CollegeOrUniversity",
+              "name": "Universitas Gadjah Mada",
+              "sameAs": "https://ugm.ac.id/"
+            },
+            "sameAs": [
+              "https://dmxsan.dev/",
+              "https://lab.dmxsan.dev/",
+              "https://github.com/dmxsan",
+              "https://www.linkedin.com/in/dimasmaulanaichsan/",
+              "https://orcid.org/0009-0002-5026-4242",
+              "https://www.kaggle.com/dimskeee",
+              "https://huggingface.co/dmxsan",
+              "https://medium.com/@dmxsan",
+              "https://x.com/dmxsan_"
+            ],
+            "knowsAbout": [
+              "Remote Sensing",
+              "Earth Observation",
+              "Geographic Information Systems (GIS)",
+              "GeoAI",
+              "Deep Learning",
+              "Spatial Engineering"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://lab.dmxsan.dev/#website",
+            "name": "XLab by dmxsan.dev",
+            "url": "https://lab.dmxsan.dev/",
+            "publisher": { "@id": "https://dmxsan.dev/#person" }
+          },
+          {
+            "@type": "Dataset",
+            "@id": "https://lab.dmxsan.dev/cekrutebus/#experiment",
+            "name": "Yogyakarta Bus Network (CekRuteBus) Interactive Explorer",
+            "description": "Interactive WebGIS viewer for 21 Trans Jogja and Teman Bus corridors and 370 surveyed bus stops across Greater Yogyakarta.",
+            "url": "https://lab.dmxsan.dev/cekrutebus/",
+            "sameAs": "https://github.com/dmxsan/jogja.cekrutebus.id-frontend",
+            "spatialCoverage": "Special Region of Yogyakarta, Indonesia",
+            "temporalCoverage": "2023",
+            "creator": { "@id": "https://dmxsan.dev/#person" },
+            "publisher": { "@id": "https://dmxsan.dev/#person" },
+            "isPartOf": { "@id": "https://lab.dmxsan.dev/#website" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "XLab",
+                "url": "https://lab.dmxsan.dev/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Yogyakarta Bus Network (CekRuteBus)",
+                "url": "https://lab.dmxsan.dev/cekrutebus/"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <script src="../assets/theme-boot.js"></script>
+    <link rel="stylesheet" href="../assets/styles.css" />
+    <link rel="stylesheet" href="../assets/vendor/maplibre-gl.css" />
+    <link rel="stylesheet" href="./cekrutebus.css" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <div class="shell">
+      <div class="site-frame">
+        <header class="topbar">
+          <div class="brand-lockup">
+            <a href="../" class="brand-mark">
+              <svg width="18" height="18" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="27" y="2" width="10" height="10" rx="1.8" fill="var(--line)" />
+                <rect x="52" y="2" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="14.5" y="14.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="39.5" y="14.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="2" y="27" width="10" height="10" rx="1.8" fill="var(--line)" />
+                <rect x="27" y="27" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="52" y="27" width="10" height="10" rx="1.8" fill="var(--line)" />
+                <rect x="14.5" y="39.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="39.5" y="39.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="2" y="52" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="27" y="52" width="10" height="10" rx="1.8" fill="var(--line)" />
+                <rect x="52" y="52" width="10" height="10" rx="1.8" fill="var(--nir)" />
+              </svg>
+              <span><span class="brand-x">X</span>Lab</span>
+            </a>
+            <span class="brand-by">
+              by <a href="https://dmxsan.dev">dmxsan.dev</a>
+            </span>
+          </div>
+
+          <div class="top-right">
+            <button
+              type="button"
+              class="theme-toggle"
+              data-theme-toggle
+              data-light-label="Light EO"
+              data-dark-label="Dark Forest"
+              aria-pressed="false"
+              aria-label="Dark Forest palette"
+              title="Switch palette to Dark Forest"
+            >
+              <svg
+                class="theme-toggle-icon only-light"
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="8" cy="8" r="3" />
+                <path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9" />
+              </svg>
+              <svg
+                class="theme-toggle-icon only-dark"
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M13.4 9.7A5.5 5.5 0 0 1 6.3 2.6a5.5 5.5 0 1 0 7.1 7.1Z" />
+              </svg>
+              <span class="theme-toggle-labels">
+                <span class="only-light">Light EO</span>
+                <span class="only-dark">Dark Forest</span>
+              </span>
+            </button>
+          </div>
+        </header>
+
+        <main id="main-content" class="bench" tabindex="-1">
+          <div class="crumb-row">
+            <a href="../" class="back-link">&larr; All experiments</a>
+            <span class="status-badge is-demo"><span class="status-dot" aria-hidden="true"></span>DEMO</span>
+          </div>
+
+          <div class="head-row">
+            <div>
+              <h1 class="page-h1">Yogyakarta Bus Network (CekRuteBus)</h1>
+              <p class="page-sub">
+                Which corridors and shelter facilities serve Greater Yogyakarta? Inspect 21 Trans Jogja
+                and Teman Bus routes alongside 370 surveyed stops and field photos.
+              </p>
+            </div>
+
+            <div class="head-actions">
+              <a
+                href="https://github.com/dmxsan/jogja.cekrutebus.id-frontend"
+                class="btn-primary"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Frontend repo ↗
+              </a>
+              <a
+                href="https://github.com/dmxsan/cekrutebus-assets"
+                class="btn-secondary"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Stop photos ↗
+              </a>
+            </div>
+          </div>
+
+          <section class="lab-frame" aria-label="Interactive Yogyakarta bus network viewer">
+            <div class="inst-head">
+              <span class="inst-title">Transit Network Explorer</span>
+              <span class="inst-sub" id="layer-meta">21 corridors &middot; 370 stops &middot; 2023 survey</span>
+            </div>
+
+            <div class="map-toolbar">
+              <div class="map-toolbar-row">
+                <div class="toolbar-controls">
+                  <div class="seg-bar" role="group" aria-label="Filter by operator">
+                    <button type="button" data-operator="all" aria-pressed="true">All (21)</button>
+                    <button type="button" data-operator="Trans Jogja" aria-pressed="false">Trans Jogja (18)</button>
+                    <button type="button" data-operator="Teman Bus" aria-pressed="false">Teman Bus (3)</button>
+                  </div>
+
+                  <select id="corridor-select" class="map-select" aria-label="Filter by corridor">
+                    <option value="">All 21 corridors</option>
+                  </select>
+                </div>
+
+                <button type="button" id="reset-view-btn" class="btn-secondary">Reset view</button>
+              </div>
+
+              <div class="map-toolbar-row">
+                <div class="map-search-wrap">
+                  <input
+                    type="search"
+                    id="transit-search"
+                    class="map-search-input"
+                    placeholder="Search stop name or corridor (e.g. Malioboro, UGM, 3A, K2J)..."
+                    aria-label="Search bus stop or corridor"
+                    autocomplete="off"
+                  />
+                  <ul
+                    id="transit-results"
+                    class="map-search-list"
+                    role="listbox"
+                    aria-label="Matching bus stops and corridors"
+                    hidden
+                  ></ul>
+                </div>
+
+                <button type="button" id="clear-selection-btn" class="btn-secondary btn-clear-sel" hidden>
+                  &times; Clear selection
+                </button>
+              </div>
+            </div>
+
+            <div class="map-stage">
+              <div id="map-canvas" aria-label="Interactive map of Trans Jogja and Teman Bus routes and stops"></div>
+              <span class="map-zoom-hint" id="map-zoom-hint" hidden>Zoom in to see individual stop names</span>
+              <span class="map-hover-tag" id="map-hover-tag" hidden></span>
+              <div class="map-status" id="map-status">Loading transit GeoJSON layers...</div>
+            </div>
+
+            <div class="lab-foot-row">
+              <div class="typology-filters" id="typology-filters" role="group" aria-label="Filter stops by shelter typology">
+                <button type="button" class="btn-chip" data-typology="all" aria-pressed="true">
+                  All stops (370)
+                </button>
+                <button type="button" class="btn-chip" data-typology="Tipologi 1" aria-pressed="false">
+                  <span class="leg-sw-round" data-tipologi-sw="Tipologi 1"></span>
+                  <span>Tipologi 1 &middot; Permanent shelter</span>
+                </button>
+                <button type="button" class="btn-chip" data-typology="Tipologi 2" aria-pressed="false">
+                  <span class="leg-sw-round" data-tipologi-sw="Tipologi 2"></span>
+                  <span>Tipologi 2 &middot; Non-permanent</span>
+                </button>
+                <button type="button" class="btn-chip" data-typology="Tipologi 3" aria-pressed="false">
+                  <span class="leg-sw-round" data-tipologi-sw="Tipologi 3"></span>
+                  <span>Tipologi 3 &middot; Canopied TPB</span>
+                </button>
+                <button type="button" class="btn-chip" data-typology="Tipologi 4" aria-pressed="false">
+                  <span class="leg-sw-round" data-tipologi-sw="Tipologi 4"></span>
+                  <span>Tipologi 4 &middot; Portable TPB</span>
+                </button>
+                <button type="button" class="btn-chip" data-typology="Tipologi 5" aria-pressed="false">
+                  <span class="leg-sw-round" data-tipologi-sw="Tipologi 5"></span>
+                  <span>Tipologi 5 &middot; Unmarked</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="map-inspector" id="transit-inspector" aria-live="polite">
+              <div class="inspector-body-grid">
+                <div class="inspector-details">
+                  <div class="inspector-head">
+                    <div>
+                      <h2 class="inspector-title" id="insp-title">Select a stop or corridor</h2>
+                      <p class="inspector-sub" id="insp-sub">Trans Jogja &amp; Teman Bus &middot; Greater Yogyakarta</p>
+                    </div>
+                    <span class="code-pill" id="insp-code">EPSG:4326</span>
+                  </div>
+
+                  <div class="inspector-meta" id="insp-meta">
+                    <span>Click any stop or corridor on the map, filter by corridor above, or search a stop name.</span>
+                  </div>
+
+                  <div class="facility-badges" id="insp-facilities" hidden></div>
+                  <div class="corridor-pills" id="insp-corridors" hidden></div>
+                  <div class="inspector-actions" id="insp-actions"></div>
+                </div>
+
+                <div id="insp-photo-wrap" hidden></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="read-guide" aria-label="How to read this">
+            <h2>How to read this</h2>
+            <p>
+              Use the operator toggle or corridor menu to isolate any of the <strong>21 routes</strong>,
+              or filter the <strong>370 stops</strong> by shelter typology along the bottom legend.
+            </p>
+            <p>
+              Click any stop to inspect accessibility attributes (<strong>ramp</strong>,
+              <strong>canopy</strong>, <strong>attendant</strong>, <strong>parking</strong>), nearby
+              corridors within 110 m, and field survey photos where recorded.
+            </p>
+          </section>
+
+          <section class="key-stats" aria-label="Key numbers">
+            <div class="key-stat">
+              <span class="key-stat-label">Transit Corridors</span>
+              <strong class="key-stat-value">21</strong>
+              <span class="key-stat-note">18 Trans Jogja &middot; 3 Teman Bus</span>
+            </div>
+            <div class="key-stat">
+              <span class="key-stat-label">Surveyed Bus Stops</span>
+              <strong class="key-stat-value">370</strong>
+              <span class="key-stat-note">5 shelter typologies (Tipologi 1 to 5)</span>
+            </div>
+            <div class="key-stat">
+              <span class="key-stat-label">Field Survey Photos</span>
+              <strong class="key-stat-value">71</strong>
+              <span class="key-stat-note">Matched from cekrutebus-assets</span>
+            </div>
+          </section>
+
+          <details class="disclosure">
+            <summary>Method, shelter typologies, and data provenance</summary>
+            <div class="disclosure-body">
+              <p>
+                <strong>Typology classes:</strong> <em>Tipologi 1</em> (Halte besar bangunan permanen),
+                <em>Tipologi 2</em> (Halte besar bangunan non-permanen), <em>Tipologi 3</em> (TPB dengan
+                kanopi), <em>Tipologi 4</em> (TPB portabel tanpa kanopi), and <em>Tipologi 5</em>
+                (Pemberhentian bus tanpa halte/TPB).
+              </p>
+              <p>
+                <strong>Data provenance:</strong> Route geometries come from OpenStreetMap transit
+                relations compiled during the 2023 CekRuteBus project (<code>rute_all.geojson</code>),
+                and stop attributes come from field inventory surveys (<code>halte_web_gis.geojson</code>)
+                paired with stop photos hosted in <code>dmxsan/cekrutebus-assets</code>.
+              </p>
+              <p>
+                <strong>Static edition note:</strong> Originally built with a PostGIS and Node API
+                backend; this XLab edition renders the archived GeoJSON snapshots directly in the
+                browser via MapLibre GL JS.
+              </p>
+            </div>
+          </details>
+        </main>
+
+        <footer class="foot">
+          <span>XLab &middot; CekRuteBus Yogyakarta Archive (2023)</span>
+          <div class="foot-links">
+            <a href="../">XLab</a>
+            <a href="https://dmxsan.dev/">dmxsan.dev</a>
+            <a href="https://github.com/dmxsan/jogja.cekrutebus.id-frontend" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/vendor/maplibre-gl-csp.js"></script>
+    <script src="./viewer.js"></script>
+  </body>
+</html>
