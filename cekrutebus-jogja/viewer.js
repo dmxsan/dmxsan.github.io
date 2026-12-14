@@ -218,14 +218,54 @@
     return expr;
   }
 
+  function getBasemapPalette(dark) {
+    if (dark) {
+      return {
+        canvas: 'rgb(10, 14, 13)',
+        earth: 'rgb(15, 21, 18)',
+        parks: 'rgb(20, 31, 24)',
+        water: 'rgb(15, 29, 34)',
+        buildings: 'rgba(232, 237, 232, 0.055)',
+        boundary: 'rgba(160, 174, 165, 0.22)',
+        roadMinor: 'rgb(27, 35, 31)',
+        roadMinorCasing: 'rgb(13, 18, 16)',
+        roadMajor: 'rgb(40, 52, 46)',
+        roadMajorCasing: 'rgb(10, 14, 12)',
+        roadHighway: 'rgb(56, 69, 61)',
+        roadHighwayCasing: 'rgb(10, 14, 12)',
+        rail: 'rgba(160, 174, 165, 0.45)',
+        railDash: 'rgb(15, 21, 18)',
+        roadLabel: 'rgba(176, 188, 180, 0.72)',
+        placeLabel: 'rgba(198, 208, 202, 0.84)',
+        halo: 'rgb(15, 21, 18)',
+      };
+    }
+    return {
+      canvas: 'rgb(225, 233, 236)',
+      earth: 'rgb(242, 244, 239)',
+      parks: 'rgb(226, 235, 222)',
+      water: 'rgb(206, 224, 232)',
+      buildings: 'rgba(20, 24, 26, 0.055)',
+      boundary: 'rgba(83, 91, 94, 0.26)',
+      roadMinor: 'rgb(255, 255, 255)',
+      roadMinorCasing: 'rgba(20, 24, 26, 0.11)',
+      roadMajor: 'rgb(255, 255, 255)',
+      roadMajorCasing: 'rgba(20, 24, 26, 0.22)',
+      roadHighway: 'rgb(249, 243, 228)',
+      roadHighwayCasing: 'rgba(20, 24, 26, 0.28)',
+      rail: 'rgba(83, 91, 94, 0.55)',
+      railDash: 'rgb(242, 244, 239)',
+      roadLabel: 'rgba(62, 70, 74, 0.8)',
+      placeLabel: 'rgba(46, 54, 58, 0.86)',
+      halo: 'rgb(242, 244, 239)',
+    };
+  }
+
   function buildMapStyle(routesGeoJson, stopsGeoJson) {
     const dark = isDarkTheme();
+    const p = getBasemapPalette(dark);
     const bgColor = cssVar('--bg', 'rgb(245, 246, 242)');
-    const plateColor = cssVar('--plate', 'rgb(233, 236, 229)');
-    const plate2Color = cssVar('--plate-2', 'rgb(223, 228, 218)');
-    const lineColor = cssVar('--line-strong', 'rgba(20, 24, 26, 0.24)');
     const inkColor = cssVar('--ink', 'rgb(20, 24, 26)');
-    const mutedColor = cssVar('--muted', 'rgb(83, 91, 94)');
     const nirColor = cssVar('--nir', 'rgb(158, 59, 75)');
 
     return {
@@ -234,8 +274,8 @@
       sources: {
         basemap: {
           type: 'vector',
-          url: 'pmtiles://https://layers.dmxsan.dev/basemaps/sea-muted-v1.pmtiles',
-          maxzoom: 9,
+          url: 'pmtiles://https://layers.dmxsan.dev/basemaps/diy-v1.pmtiles',
+          maxzoom: 15,
           attribution: 'OpenStreetMap, Protomaps',
         },
         routes: {
@@ -251,31 +291,186 @@
         {
           id: 'bg-canvas',
           type: 'background',
-          paint: { 'background-color': dark ? bgColor : plate2Color },
+          paint: { 'background-color': p.canvas },
         },
         {
           id: 'base-earth',
           type: 'fill',
           source: 'basemap',
           'source-layer': 'earth',
-          paint: { 'fill-color': dark ? plateColor : bgColor },
+          paint: { 'fill-color': p.earth },
+        },
+        {
+          id: 'base-parks',
+          type: 'fill',
+          source: 'basemap',
+          'source-layer': 'landuse',
+          filter: [
+            'in',
+            ['get', 'kind'],
+            ['literal', ['park', 'forest', 'nature_reserve', 'garden', 'recreation_ground', 'golf_course', 'cemetery', 'wood']],
+          ],
+          paint: { 'fill-color': p.parks },
         },
         {
           id: 'base-water',
           type: 'fill',
           source: 'basemap',
           'source-layer': 'water',
-          paint: { 'fill-color': dark ? bgColor : plate2Color },
+          filter: ['==', ['geometry-type'], 'Polygon'],
+          paint: { 'fill-color': p.water },
         },
         {
-          id: 'base-roads',
+          id: 'base-water-lines',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'water',
+          filter: ['==', ['geometry-type'], 'LineString'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': p.water,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 14, 2.4, 16, 4.5],
+          },
+        },
+        {
+          id: 'base-buildings',
+          type: 'fill',
+          source: 'basemap',
+          'source-layer': 'buildings',
+          minzoom: 14,
+          paint: {
+            'fill-color': p.buildings,
+            'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.8, 1],
+          },
+        },
+        {
+          id: 'base-boundaries',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'boundaries',
+          filter: ['in', ['get', 'kind'], ['literal', ['region', 'county']]],
+          paint: {
+            'line-color': p.boundary,
+            'line-width': 1,
+            'line-dasharray': [4, 3],
+          },
+        },
+        {
+          id: 'base-roads-minor-casing',
           type: 'line',
           source: 'basemap',
           'source-layer': 'roads',
+          minzoom: 12.8,
+          filter: ['==', ['get', 'kind'], 'minor_road'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
-            'line-color': lineColor,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.7, 14, 1.6],
-            'line-opacity': dark ? 0.55 : 0.7,
+            'line-color': p.roadMinorCasing,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12.8, 1.1, 15, 3.6, 17, 7],
+          },
+        },
+        {
+          id: 'base-roads-minor',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'roads',
+          minzoom: 12.8,
+          filter: ['==', ['get', 'kind'], 'minor_road'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': p.roadMinor,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12.8, 0.6, 15, 2.4, 17, 5.4],
+          },
+        },
+        {
+          id: 'base-roads-major-casing',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'roads',
+          filter: ['==', ['get', 'kind'], 'major_road'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': p.roadMajorCasing,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.4, 13, 3.4, 15, 6.8, 17, 11],
+          },
+        },
+        {
+          id: 'base-roads-major',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'roads',
+          filter: ['==', ['get', 'kind'], 'major_road'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': p.roadMajor,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 13, 2.2, 15, 5.2, 17, 9],
+          },
+        },
+        {
+          id: 'base-roads-highway-casing',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'roads',
+          filter: ['==', ['get', 'kind'], 'highway'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': p.roadHighwayCasing,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 13, 4.6, 15, 8.6, 17, 13],
+          },
+        },
+        {
+          id: 'base-roads-highway',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'roads',
+          filter: ['==', ['get', 'kind'], 'highway'],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: {
+            'line-color': p.roadHighway,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 13, 3.2, 15, 6.8, 17, 11],
+          },
+        },
+        {
+          id: 'base-rail',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'roads',
+          filter: ['==', ['get', 'kind'], 'rail'],
+          paint: {
+            'line-color': p.rail,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2],
+          },
+        },
+        {
+          id: 'base-rail-dash',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'roads',
+          filter: ['==', ['get', 'kind'], 'rail'],
+          paint: {
+            'line-color': p.railDash,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 14, 1.2],
+            'line-dasharray': [3, 3],
+          },
+        },
+        {
+          id: 'base-road-labels',
+          type: 'symbol',
+          source: 'basemap',
+          'source-layer': 'roads',
+          minzoom: 14,
+          filter: ['all', ['in', ['get', 'kind'], ['literal', ['highway', 'major_road']]], ['has', 'name']],
+          layout: {
+            'symbol-placement': 'line',
+            'symbol-spacing': 360,
+            'text-field': ['get', 'name'],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 14, 9.5, 16, 11],
+            'text-max-angle': 30,
+          },
+          paint: {
+            'text-color': p.roadLabel,
+            'text-halo-color': p.halo,
+            'text-halo-width': 1.5,
           },
         },
         {
@@ -283,17 +478,17 @@
           type: 'symbol',
           source: 'basemap',
           'source-layer': 'places',
-          minzoom: 9,
+          minzoom: 10,
           layout: {
-            'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+            'text-field': ['coalesce', ['get', 'name:id'], ['get', 'name']],
             'text-font': ['Noto Sans Regular'],
-            'text-size': 11,
+            'text-size': ['interpolate', ['linear'], ['zoom'], 10, 10, 14, 12],
             'text-optional': true,
           },
           paint: {
-            'text-color': mutedColor,
-            'text-halo-color': bgColor,
-            'text-halo-width': 1.5,
+            'text-color': p.placeLabel,
+            'text-halo-color': p.halo,
+            'text-halo-width': 1.8,
           },
         },
         {
@@ -382,19 +577,28 @@
     const map = state.map;
     if (!map || !map.isStyleLoaded()) return;
     const dark = isDarkTheme();
+    const p = getBasemapPalette(dark);
     const bgColor = cssVar('--bg', 'rgb(245, 246, 242)');
-    const plateColor = cssVar('--plate', 'rgb(233, 236, 229)');
-    const plate2Color = cssVar('--plate-2', 'rgb(223, 228, 218)');
-    const lineColor = cssVar('--line-strong', 'rgba(20, 24, 26, 0.24)');
     const inkColor = cssVar('--ink', 'rgb(20, 24, 26)');
-    const mutedColor = cssVar('--muted', 'rgb(83, 91, 94)');
-    map.setPaintProperty('bg-canvas', 'background-color', dark ? bgColor : plate2Color);
-    map.setPaintProperty('base-earth', 'fill-color', dark ? plateColor : bgColor);
-    map.setPaintProperty('base-water', 'fill-color', dark ? bgColor : plate2Color);
-    map.setPaintProperty('base-roads', 'line-color', lineColor);
-    map.setPaintProperty('base-roads', 'line-opacity', dark ? 0.55 : 0.7);
-    map.setPaintProperty('base-places', 'text-color', mutedColor);
-    map.setPaintProperty('base-places', 'text-halo-color', bgColor);
+    map.setPaintProperty('bg-canvas', 'background-color', p.canvas);
+    map.setPaintProperty('base-earth', 'fill-color', p.earth);
+    map.setPaintProperty('base-parks', 'fill-color', p.parks);
+    map.setPaintProperty('base-water', 'fill-color', p.water);
+    map.setPaintProperty('base-water-lines', 'line-color', p.water);
+    map.setPaintProperty('base-buildings', 'fill-color', p.buildings);
+    map.setPaintProperty('base-boundaries', 'line-color', p.boundary);
+    map.setPaintProperty('base-roads-minor-casing', 'line-color', p.roadMinorCasing);
+    map.setPaintProperty('base-roads-minor', 'line-color', p.roadMinor);
+    map.setPaintProperty('base-roads-major-casing', 'line-color', p.roadMajorCasing);
+    map.setPaintProperty('base-roads-major', 'line-color', p.roadMajor);
+    map.setPaintProperty('base-roads-highway-casing', 'line-color', p.roadHighwayCasing);
+    map.setPaintProperty('base-roads-highway', 'line-color', p.roadHighway);
+    map.setPaintProperty('base-rail', 'line-color', p.rail);
+    map.setPaintProperty('base-rail-dash', 'line-color', p.railDash);
+    map.setPaintProperty('base-road-labels', 'text-color', p.roadLabel);
+    map.setPaintProperty('base-road-labels', 'text-halo-color', p.halo);
+    map.setPaintProperty('base-places', 'text-color', p.placeLabel);
+    map.setPaintProperty('base-places', 'text-halo-color', p.halo);
     map.setPaintProperty('routes-label', 'text-color', inkColor);
     map.setPaintProperty('routes-label', 'text-halo-color', bgColor);
     map.setPaintProperty('stops-label', 'text-color', inkColor);
