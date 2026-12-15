@@ -13,7 +13,6 @@
     <link rel="canonical" href="https://lab.dmxsan.dev/deforestation/" />
     <meta name="theme-color" content="#F5F6F2" />
     <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/inter-latin-wght-normal.woff2" crossorigin="anonymous" />
-    <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/geist-mono-latin-wght-normal.woff2" crossorigin="anonymous" />
     <link rel="icon" href="../favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="48x48" href="../favicon-48x48.png" />
     <link rel="icon" type="image/svg+xml" sizes="any" href="../favicon.svg" />
@@ -130,7 +129,23 @@
         ]
       }
     </script>
-    <script src="../assets/theme-boot.js"></script>
+    <script>
+      (() => {
+        try {
+          const c = document.cookie.match(/(?:^|;\s*)dmxsan-theme=(dark|light)(?:;|$)/);
+          const s = c ? c[1] : localStorage.getItem('dmxsan-theme');
+          const t =
+            s === 'dark' || s === 'light'
+              ? s
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.dataset.theme = t;
+          const m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', t === 'dark' ? '#0F1411' : '#F5F6F2');
+        } catch {}
+      })();
+    </script>
     <link rel="stylesheet" href="../assets/styles.css" />
   </head>
   <body>
@@ -441,7 +456,7 @@
       </div>
     </div>
 
-    <script src="../assets/theme.js"></script>
+    <script src="../assets/theme.js" defer></script>
     <script src="./bench.js"></script>
   </body>
 </html>
