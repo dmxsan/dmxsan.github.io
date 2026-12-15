@@ -1,0 +1,503 @@
+(() => {
+  const JAMBI_BOUNDS = [
+    [101.130557, -2.770058],
+    [104.500829, -0.730431],
+  ];
+  const IMAGE_COORDS = [
+    [101.130557, -0.730431],
+    [104.500829, -0.730431],
+    [104.500829, -2.770058],
+    [101.130557, -2.770058],
+  ];
+  const DEFAULT_CENTER = [102.82, -1.75];
+  const DEFAULT_ZOOM = 7.4;
+
+  const LAYERS = {
+    consensus: {
+      title: 'Consensus (4 groups)',
+      file: './data/consensus.png',
+      legend: [
+        { color: 'rgb(72, 212, 138)', label: 'Unanimous 3-of-3 (14,698 ha)' },
+        { color: 'rgb(217, 95, 110)', label: '2-of-3 Majority (42,382 ha)' },
+        { color: 'rgb(224, 148, 72)', label: 'Single-product only (77,586 ha)' },
+        { color: 'rgb(76, 132, 168)', label: 'JRC degradation-only (112,113 ha)' },
+      ],
+    },
+    strata: {
+      title: '2019 Land Cover Baseline',
+      file: './data/strata.png',
+      legend: [
+        { color: 'rgb(45, 118, 76)', label: 'Lowland forest (1,062,493 ha)' },
+        { color: 'rgb(32, 138, 128)', label: 'Peat swamp forest (163,856 ha)' },
+      ],
+    },
+    radd: {
+      title: 'WRI RADD (10m Sentinel-1)',
+      file: './data/radd.png',
+      legend: [
+        { color: 'rgb(224, 107, 116)', label: 'RADD alerts 2020-2024 (92,766 ha)' },
+      ],
+    },
+    hansen: {
+      title: 'Hansen GFC (30m Landsat)',
+      file: './data/hansen.png',
+      legend: [
+        { color: 'rgb(224, 169, 79)', label: 'Hansen loss 2020-2024 (79,317 ha)' },
+      ],
+    },
+    jrc: {
+      title: 'JRC TMF Deforestation',
+      file: './data/jrc.png',
+      legend: [
+        { color: 'rgb(93, 169, 233)', label: 'JRC deforestation 2020-2024 (34,362 ha)' },
+      ],
+    },
+    jrc_deg: {
+      title: 'JRC TMF Degradation',
+      file: './data/jrc_deg.png',
+      legend: [
+        { color: 'rgb(76, 132, 168)', label: 'JRC degradation 2020-2024 (167,453 ha)' },
+      ],
+    },
+  };
+
+  const mapCanvasEl = document.getElementById('map-canvas');
+  const mapStatus = document.getElementById('map-status');
+  const resetViewBtn = document.getElementById('reset-view-btn');
+  const layerButtons = [...document.querySelectorAll('[data-layer]')];
+  const legendTitle = document.getElementById('legend-title');
+  const legendList = document.getElementById('legend-list');
+
+  const kpiWrap = document.getElementById('fl-kpis');
+  const annualChartWrap = document.getElementById('fl-annual-chart');
+  const agreementBarsWrap = document.getElementById('fl-agreement-bars');
+  const strataCardsWrap = document.getElementById('fl-strata-cards');
+  const mmuNoteEl = document.getElementById('fl-mmu-note');
+
+  if (!mapCanvasEl) return;
+
+  const state = {
+    map: null,
+    activeLayer: 'consensus',
+    summary: null,
+  };
+
+  function cssVar(name, fallback) {
+    const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return val || fallback;
+  }
+
+  function isDarkTheme() {
+    return document.documentElement.dataset.theme === 'dark';
+  }
+
+  function fmtHa(val) {
+    return `${Math.round(val).toLocaleString('en-US')} ha`;
+  }
+
+  function getBasemapPalette(dark) {
+    if (dark) {
+      return {
+        canvas: 'rgb(10, 14, 13)',
+        earth: 'rgb(15, 21, 18)',
+        water: 'rgb(14, 28, 34)',
+        boundary: 'rgba(180, 195, 186, 0.38)',
+        roadMajor: 'rgba(62, 76, 68, 0.72)',
+        placeLabel: 'rgba(198, 208, 202, 0.85)',
+        halo: 'rgb(15, 21, 18)',
+      };
+    }
+    return {
+      canvas: 'rgb(225, 233, 236)',
+      earth: 'rgb(242, 244, 239)',
+      water: 'rgb(206, 224, 232)',
+      boundary: 'rgba(40, 52, 56, 0.34)',
+      roadMajor: 'rgba(130, 140, 136, 0.42)',
+      placeLabel: 'rgba(46, 54, 58, 0.88)',
+      halo: 'rgb(242, 244, 239)',
+    };
+  }
+
+  function buildMapStyle() {
+    const p = getBasemapPalette(isDarkTheme());
+    const sources = {
+      basemap: {
+        type: 'vector',
+        url: 'pmtiles://https://layers.dmxsan.dev/basemaps/jambi-v1.pmtiles',
+        maxzoom: 13,
+        attribution: 'OpenStreetMap, Protomaps',
+      },
+    };
+    const rasterLayers = [];
+    Object.entries(LAYERS).forEach(([id, cfg]) => {
+      sources[`src-${id}`] = {
+        type: 'image',
+        url: cfg.file,
+        coordinates: IMAGE_COORDS,
+      };
+      rasterLayers.push({
+        id: `lyr-${id}`,
+        type: 'raster',
+        source: `src-${id}`,
+        layout: {
+          visibility: id === state.activeLayer ? 'visible' : 'none',
+        },
+        paint: {
+          'raster-resampling': 'nearest',
+          'raster-opacity': 0.92,
+        },
+      });
+    });
+
+    return {
+      version: 8,
+      glyphs: 'https://layers.dmxsan.dev/glyphs/{fontstack}/{range}.pbf',
+      sources,
+      layers: [
+        {
+          id: 'bg-canvas',
+          type: 'background',
+          paint: { 'background-color': p.canvas },
+        },
+        {
+          id: 'base-earth',
+          type: 'fill',
+          source: 'basemap',
+          'source-layer': 'earth',
+          paint: { 'fill-color': p.earth },
+        },
+        {
+          id: 'base-water',
+          type: 'fill',
+          source: 'basemap',
+          'source-layer': 'water',
+          filter: ['==', ['geometry-type'], 'Polygon'],
+          paint: { 'fill-color': p.water },
+        },
+        {
+          id: 'base-water-lines',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'water',
+          filter: ['==', ['geometry-type'], 'LineString'],
+          paint: {
+            'line-color': p.water,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.8, 11, 2.2],
+          },
+        },
+        {
+          id: 'base-roads',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'roads',
+          filter: ['in', ['get', 'kind'], ['literal', ['highway', 'major_road']]],
+          paint: {
+            'line-color': p.roadMajor,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.7, 12, 1.8],
+          },
+        },
+        ...rasterLayers,
+        {
+          id: 'base-boundaries',
+          type: 'line',
+          source: 'basemap',
+          'source-layer': 'boundaries',
+          filter: ['in', ['get', 'kind'], ['literal', ['region', 'county']]],
+          paint: {
+            'line-color': p.boundary,
+            'line-width': 1.1,
+            'line-dasharray': [4, 3],
+          },
+        },
+        {
+          id: 'base-places',
+          type: 'symbol',
+          source: 'basemap',
+          'source-layer': 'places',
+          minzoom: 7,
+          layout: {
+            'text-field': ['coalesce', ['get', 'name:id'], ['get', 'name']],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 7, 10, 11, 12],
+            'text-optional': true,
+          },
+          paint: {
+            'text-color': p.placeLabel,
+            'text-halo-color': p.halo,
+            'text-halo-width': 1.8,
+          },
+        },
+      ],
+    };
+  }
+
+  function applyThemeToMap() {
+    const map = state.map;
+    if (!map || !map.isStyleLoaded()) return;
+    const p = getBasemapPalette(isDarkTheme());
+    map.setPaintProperty('bg-canvas', 'background-color', p.canvas);
+    map.setPaintProperty('base-earth', 'fill-color', p.earth);
+    map.setPaintProperty('base-water', 'fill-color', p.water);
+    map.setPaintProperty('base-water-lines', 'line-color', p.water);
+    map.setPaintProperty('base-roads', 'line-color', p.roadMajor);
+    map.setPaintProperty('base-boundaries', 'line-color', p.boundary);
+    map.setPaintProperty('base-places', 'text-color', p.placeLabel);
+    map.setPaintProperty('base-places', 'text-halo-color', p.halo);
+  }
+
+  function renderLegend() {
+    const cfg = LAYERS[state.activeLayer];
+    if (!cfg || !legendList || !legendTitle) return;
+    legendTitle.textContent = cfg.title;
+    const nodes = cfg.legend.map((item) => {
+      const li = document.createElement('li');
+      const sw = document.createElement('span');
+      sw.className = 'leg-sw';
+      sw.style.background = item.color;
+      const txt = document.createElement('span');
+      txt.textContent = item.label;
+      li.appendChild(sw);
+      li.appendChild(txt);
+      return li;
+    });
+    legendList.replaceChildren(...nodes);
+  }
+
+  function selectLayer(layerId) {
+    if (!LAYERS[layerId]) return;
+    state.activeLayer = layerId;
+    layerButtons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-layer') === layerId ? 'true' : 'false');
+    });
+    renderLegend();
+    const map = state.map;
+    if (map && map.isStyleLoaded()) {
+      Object.keys(LAYERS).forEach((id) => {
+        if (map.getLayer(`lyr-${id}`)) {
+          map.setLayoutProperty(`lyr-${id}`, 'visibility', id === layerId ? 'visible' : 'none');
+        }
+      });
+    }
+  }
+
+  function renderSidebar(summary) {
+    if (!summary) return;
+    const single = summary.single_product_loss || {};
+    const kpis = [
+      { lbl: 'WRI RADD', val: fmtHa((single.wri_radd && single.wri_radd.area_ha) || 0), color: 'rgb(224, 107, 116)' },
+      { lbl: 'Hansen GFC', val: fmtHa((single.hansen_gfc && single.hansen_gfc.area_ha) || 0), color: 'rgb(224, 169, 79)' },
+      { lbl: 'JRC TMF', val: fmtHa((single.jrc_tmf && single.jrc_tmf.area_ha) || 0), color: 'rgb(93, 169, 233)' },
+    ];
+    if (kpiWrap) {
+      kpiWrap.replaceChildren(
+        ...kpis.map((k) => {
+          const box = document.createElement('div');
+          box.className = 'fl-kpi';
+          const lbl = document.createElement('span');
+          lbl.className = 'fl-kpi-lbl';
+          lbl.textContent = k.lbl;
+          const val = document.createElement('strong');
+          val.className = 'fl-kpi-val';
+          val.style.color = k.color;
+          val.textContent = k.val;
+          box.appendChild(lbl);
+          box.appendChild(val);
+          return box;
+        }),
+      );
+    }
+
+    if (annualChartWrap && Array.isArray(summary.annual_loss)) {
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('viewBox', '0 0 340 120');
+      svg.setAttribute('class', 'fl-chart-svg');
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', 'Annual mapped forest loss 2020 to 2024');
+
+      const maxVal = 30000;
+      const baseY = 98;
+      const chartH = 78;
+      [0, 15000, 30000].forEach((tick) => {
+        const y = baseY - (tick / maxVal) * chartH;
+        const ln = document.createElementNS(svgNS, 'line');
+        ln.setAttribute('x1', '32');
+        ln.setAttribute('x2', '334');
+        ln.setAttribute('y1', y.toFixed(1));
+        ln.setAttribute('y2', y.toFixed(1));
+        ln.setAttribute('stroke', 'var(--line)');
+        ln.setAttribute('stroke-width', '1');
+        svg.appendChild(ln);
+
+        const lbl = document.createElementNS(svgNS, 'text');
+        lbl.setAttribute('x', '28');
+        lbl.setAttribute('y', (y + 3).toFixed(1));
+        lbl.setAttribute('text-anchor', 'end');
+        lbl.setAttribute('fill', 'var(--muted)');
+        lbl.setAttribute('font-size', '9');
+        lbl.setAttribute('font-family', 'var(--font-mono)');
+        lbl.textContent = tick === 0 ? '0' : `${tick / 1000}k`;
+        svg.appendChild(lbl);
+      });
+
+      summary.annual_loss.forEach((row, idx) => {
+        const gx = 44 + idx * 59;
+        const bars = [
+          { v: row.wri_radd_ha, c: 'rgb(224, 107, 116)', x: 0 },
+          { v: row.hansen_gfc_ha, c: 'rgb(224, 169, 79)', x: 13 },
+          { v: row.jrc_tmf_ha, c: 'rgb(93, 169, 233)', x: 26 },
+        ];
+        bars.forEach((b) => {
+          const h = (b.v / maxVal) * chartH;
+          const r = document.createElementNS(svgNS, 'rect');
+          r.setAttribute('x', String(gx + b.x));
+          r.setAttribute('y', (baseY - h).toFixed(1));
+          r.setAttribute('width', '11');
+          r.setAttribute('height', h.toFixed(1));
+          r.setAttribute('rx', '1.5');
+          r.setAttribute('fill', b.c);
+          svg.appendChild(r);
+        });
+        const yr = document.createElementNS(svgNS, 'text');
+        yr.setAttribute('x', String(gx + 18));
+        yr.setAttribute('y', String(baseY + 13));
+        yr.setAttribute('text-anchor', 'middle');
+        yr.setAttribute('fill', 'var(--muted)');
+        yr.setAttribute('font-size', '10');
+        yr.setAttribute('font-family', 'var(--font-mono)');
+        yr.textContent = String(row.year);
+        svg.appendChild(yr);
+      });
+
+      annualChartWrap.replaceChildren(svg);
+    }
+
+    if (agreementBarsWrap && Array.isArray(summary.agreement_classes)) {
+      const lossClasses = summary.agreement_classes
+        .filter((c) => c.code >= 1 && c.code <= 7)
+        .sort((a, b) => b.area_ha - a.area_ha);
+      const maxHa = lossClasses.length ? lossClasses[0].area_ha : 1;
+      const barColors = {
+        radar_only: 'rgb(224, 107, 116)',
+        hansen_radar: 'rgb(217, 95, 110)',
+        hansen_only: 'rgb(224, 169, 79)',
+        unanimous_loss: 'rgb(72, 212, 138)',
+        optical_only: 'rgb(156, 169, 155)',
+        jrc_only: 'rgb(93, 169, 233)',
+        jrc_radar: 'rgb(156, 138, 230)',
+      };
+      agreementBarsWrap.replaceChildren(
+        ...lossClasses.map((c) => {
+          const row = document.createElement('div');
+          row.className = 'fl-bar-row';
+          const lbl = document.createElement('span');
+          lbl.className = 'fl-bar-lbl';
+          lbl.textContent = c.label.replace(' (Hansen + JRC + RADD)', '').replace(' (Hansen + JRC)', '');
+          const track = document.createElement('div');
+          track.className = 'fl-bar-track';
+          const fill = document.createElement('div');
+          fill.className = 'fl-bar-fill';
+          fill.style.width = `${((c.area_ha / maxHa) * 100).toFixed(1)}%`;
+          fill.style.background = barColors[c.name] || 'var(--muted)';
+          track.appendChild(fill);
+          const val = document.createElement('span');
+          val.className = 'fl-bar-val';
+          val.textContent = fmtHa(c.area_ha);
+          row.appendChild(lbl);
+          row.appendChild(track);
+          row.appendChild(val);
+          return row;
+        }),
+      );
+    }
+
+    if (strataCardsWrap && Array.isArray(summary.strata)) {
+      strataCardsWrap.replaceChildren(
+        ...summary.strata.map((s) => {
+          const card = document.createElement('div');
+          card.className = 'fl-strata-card';
+          const title = document.createElement('strong');
+          title.textContent = s.stratum === 'lowland_forest' ? 'Lowland Forest' : 'Peat Swamp Forest';
+          const dom = document.createElement('span');
+          dom.textContent = `Domain: ${fmtHa(s.domain_area_ha)}`;
+          const maj = document.createElement('span');
+          const majPct = ((s.majority_2of3_ha / s.domain_area_ha) * 100).toFixed(1);
+          maj.textContent = `Majority loss: ${majPct}%`;
+          card.appendChild(title);
+          card.appendChild(dom);
+          card.appendChild(maj);
+          return card;
+        }),
+      );
+    }
+
+    if (mmuNoteEl && Array.isArray(summary.mmu_sensitivity)) {
+      const spreads = summary.mmu_sensitivity.map((m) => (m.spread * 100).toFixed(1));
+      const minSp = Math.min(...spreads.map(Number)).toFixed(1);
+      const maxSp = Math.max(...spreads.map(Number)).toFixed(1);
+      mmuNoteEl.textContent = `0.5 ha MMU sensitivity spread (${minSp}% to ${maxSp}%) exceeds the 5% gate across 4/8-connectivity variants.`;
+    }
+  }
+
+  async function init() {
+    renderLegend();
+
+    layerButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectLayer(btn.getAttribute('data-layer'));
+      });
+    });
+
+    if (resetViewBtn) {
+      resetViewBtn.addEventListener('click', () => {
+        if (state.map) {
+          state.map.fitBounds(JAMBI_BOUNDS, { padding: 28, duration: 400 });
+        }
+      });
+    }
+
+    try {
+      const res = await fetch('./data/summary.json');
+      if (res.ok) {
+        state.summary = await res.json();
+        renderSidebar(state.summary);
+      }
+    } catch {
+      // Keep page functional even if summary fails
+    }
+
+    if (typeof maplibregl === 'undefined' || typeof pmtiles === 'undefined') {
+      if (mapStatus) mapStatus.textContent = 'Map libraries failed to load.';
+      return;
+    }
+
+    const protocol = new pmtiles.Protocol();
+    maplibregl.addProtocol('pmtiles', protocol.tile);
+    maplibregl.workerUrl = '../assets/vendor/maplibre-gl-csp-worker.js';
+
+    const map = new maplibregl.Map({
+      container: mapCanvasEl,
+      style: buildMapStyle(),
+      center: DEFAULT_CENTER,
+      zoom: DEFAULT_ZOOM,
+      minZoom: 6,
+      maxZoom: 14,
+      maxBounds: [
+        [99.5, -4.0],
+        [106.0, 0.5],
+      ],
+    });
+    state.map = map;
+
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+    map.on('load', () => {
+      if (mapStatus) mapStatus.hidden = true;
+      map.fitBounds(JAMBI_BOUNDS, { padding: 28, duration: 0 });
+    });
+
+    window.addEventListener('dmxsan:themechange', applyThemeToMap);
+  }
+
+  init();
+})();

@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Indonesia Forest Loss Validation (Jambi) | XLab</title>
+    <meta
+      name="description"
+      content="Map-first comparison of Hansen GFC, JRC TMF, and WRI RADD forest loss (2020-2024) on a shared 2019 land-cover forest baseline across Jambi Province."
+    />
+    <meta name="author" content="Dimas Maulana Ichsan" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://lab.dmxsan.dev/forest-loss/" />
+    <meta name="theme-color" content="#F5F6F2" />
+    <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/inter-latin-wght-normal.woff2" crossorigin="anonymous" />
+    <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/geist-mono-latin-wght-normal.woff2" crossorigin="anonymous" />
+    <link rel="icon" href="../favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="../favicon-48x48.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="../favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+    <link rel="alternate" type="text/plain" title="LLMs Index" href="../llms.txt" />
+    <meta property="og:site_name" content="XLab by dmxsan.dev" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Indonesia Forest Loss Validation (Jambi) | XLab" />
+    <meta
+      property="og:description"
+      content="Map-first comparison of Hansen GFC, JRC TMF, and WRI RADD forest loss (2020-2024) on a shared 2019 land-cover forest baseline across Jambi Province."
+    />
+    <meta property="og:url" content="https://lab.dmxsan.dev/forest-loss/" />
+    <meta property="og:image" content="https://lab.dmxsan.dev/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Indonesia Forest Loss Validation interactive explorer on XLab by dmxsan.dev"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Indonesia Forest Loss Validation (Jambi) | XLab" />
+    <meta
+      name="twitter:description"
+      content="Map-first comparison of Hansen GFC, JRC TMF, and WRI RADD forest loss (2020-2024) on a shared 2019 land-cover forest baseline across Jambi Province."
+    />
+    <meta name="twitter:image" content="https://lab.dmxsan.dev/assets/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Indonesia Forest Loss Validation interactive explorer on XLab by dmxsan.dev"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://dmxsan.dev/#person",
+            "name": "Dimas Maulana Ichsan",
+            "alternateName": ["dmxsan"],
+            "url": "https://dmxsan.dev/",
+            "email": "mailto:hello@dmxsan.dev",
+            "image": "https://dmxsan.dev/icon-512.png",
+            "jobTitle": "Remote Sensing, GIS & GeoAI",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Yogyakarta",
+              "addressCountry": "ID"
+            },
+            "alumniOf": {
+              "@type": "CollegeOrUniversity",
+              "name": "Universitas Gadjah Mada",
+              "sameAs": "https://ugm.ac.id/"
+            },
+            "sameAs": [
+              "https://dmxsan.dev/",
+              "https://lab.dmxsan.dev/",
+              "https://github.com/dmxsan",
+              "https://www.linkedin.com/in/dimasmaulanaichsan/",
+              "https://orcid.org/0009-0002-5026-4242",
+              "https://www.kaggle.com/dimskeee",
+              "https://huggingface.co/dmxsan",
+              "https://medium.com/@dmxsan",
+              "https://x.com/dmxsan_"
+            ],
+            "knowsAbout": [
+              "Remote Sensing",
+              "Earth Observation",
+              "Geographic Information Systems (GIS)",
+              "GeoAI",
+              "Deep Learning",
+              "Spatial Engineering"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://lab.dmxsan.dev/#website",
+            "name": "XLab by dmxsan.dev",
+            "url": "https://lab.dmxsan.dev/",
+            "publisher": { "@id": "https://dmxsan.dev/#person" }
+          },
+          {
+            "@type": "Dataset",
+            "@id": "https://lab.dmxsan.dev/forest-loss/#experiment",
+            "name": "Indonesia Forest Loss Validation (Jambi Pilot)",
+            "description": "Multi-product forest loss agreement explorer comparing Hansen GFC, JRC TMF, and WRI RADD across Jambi Province (2020-2024) on a 2019 land-cover baseline.",
+            "url": "https://lab.dmxsan.dev/forest-loss/",
+            "spatialCoverage": "Jambi Province, Indonesia",
+            "temporalCoverage": "2020/2024",
+            "creator": { "@id": "https://dmxsan.dev/#person" },
+            "publisher": { "@id": "https://dmxsan.dev/#person" },
+            "isPartOf": { "@id": "https://lab.dmxsan.dev/#website" }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "XLab",
+                "url": "https://lab.dmxsan.dev/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Indonesia Forest Loss Validation",
+                "url": "https://lab.dmxsan.dev/forest-loss/"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <script src="../assets/theme-boot.js"></script>
+    <link rel="stylesheet" href="../assets/styles.css" />
+    <link rel="stylesheet" href="../assets/vendor/maplibre-gl.css" />
+    <link rel="stylesheet" href="./forest-loss.css" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <div class="shell">
+      <div class="site-frame">
+        <header class="topbar">
+          <div class="brand-lockup">
+            <a href="../" class="brand-mark">
+              <svg width="18" height="18" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="27" y="2" width="10" height="10" rx="1.8" fill="var(--line)" />
+                <rect x="52" y="2" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="14.5" y="14.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="39.5" y="14.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="2" y="27" width="10" height="10" rx="1.8" fill="var(--line)" />
+                <rect x="27" y="27" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="52" y="27" width="10" height="10" rx="1.8" fill="var(--line)" />
+                <rect x="14.5" y="39.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="39.5" y="39.5" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="2" y="52" width="10" height="10" rx="1.8" fill="var(--nir)" />
+                <rect x="27" y="52" width="10" height="10" rx="1.8" fill="var(--line)" />
+                <rect x="52" y="52" width="10" height="10" rx="1.8" fill="var(--nir)" />
+              </svg>
+              <span><span class="brand-x">X</span>Lab</span>
+            </a>
+            <span class="brand-by">
+              by <a href="https://dmxsan.dev">dmxsan.dev</a>
+            </span>
+          </div>
+
+          <div class="top-right">
+            <button
+              type="button"
+              class="theme-toggle"
+              data-theme-toggle
+              data-light-label="Light EO"
+              data-dark-label="Dark Forest"
+              aria-pressed="false"
+              aria-label="Dark Forest palette"
+              title="Switch palette to Dark Forest"
+            >
+              <svg
+                class="theme-toggle-icon only-light"
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="8" cy="8" r="3" />
+                <path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9" />
+              </svg>
+              <svg
+                class="theme-toggle-icon only-dark"
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M13.4 9.7A5.5 5.5 0 0 1 6.3 2.6a5.5 5.5 0 1 0 7.1 7.1Z" />
+              </svg>
+              <span class="theme-toggle-labels">
+                <span class="only-light">Light EO</span>
+                <span class="only-dark">Dark Forest</span>
+              </span>
+            </button>
+          </div>
+        </header>
+
+        <main id="main-content" class="bench" tabindex="-1">
+          <div class="crumb-row">
+            <a href="../" class="back-link">&larr; All experiments</a>
+            <span class="status-badge is-proto"><span class="status-dot" aria-hidden="true"></span>ONGOING EXPERIMENT</span>
+          </div>
+
+          <div class="head-row">
+            <div>
+              <h1 class="page-h1">Indonesia Forest Loss Validation</h1>
+              <p class="page-sub">
+                Where do Hansen GFC, JRC TMF, and WRI RADD agree or diverge across Jambi Province (2020 to 2024)?
+                Built on a shared 2019 land-cover natural forest baseline, separate from legal forest-estate zoning.
+              </p>
+            </div>
+          </div>
+
+          <section class="lab-frame" aria-label="Interactive Jambi forest loss agreement explorer">
+            <div class="inst-head">
+              <span class="inst-title">Jambi Multi-Product Agreement Explorer</span>
+              <span class="inst-sub" id="fl-meta">1,226,349 ha 2019 forest domain &middot; 30 m common grid</span>
+            </div>
+
+            <p class="snapshot-note" role="note">
+              <strong>Unvalidated Pixel Diagnostic</strong>
+              Figures show raw pixel-level agreement inside the 2019 land-cover forest baseline. Blind 3,909-point stratified reference labelling (400-point pilot first) has not started yet.
+            </p>
+
+            <div class="map-toolbar">
+              <div class="map-toolbar-row">
+                <div class="fl-layer-bar" role="group" aria-label="Select map layer">
+                  <button type="button" class="btn-chip" data-layer="consensus" aria-pressed="true">Consensus (4 groups)</button>
+                  <button type="button" class="btn-chip" data-layer="strata" aria-pressed="false">2019 Land Cover</button>
+                  <button type="button" class="btn-chip" data-layer="radd" aria-pressed="false">WRI RADD (10m)</button>
+                  <button type="button" class="btn-chip" data-layer="hansen" aria-pressed="false">Hansen GFC (30m)</button>
+                  <button type="button" class="btn-chip" data-layer="jrc" aria-pressed="false">JRC Deforestation</button>
+                  <button type="button" class="btn-chip" data-layer="jrc_deg" aria-pressed="false">JRC Degradation</button>
+                </div>
+                <button type="button" id="reset-view-btn" class="btn-secondary">Reset view</button>
+              </div>
+            </div>
+
+            <div class="fl-workspace">
+              <div class="fl-map-col">
+                <div class="map-stage">
+                  <div id="map-canvas" aria-label="Interactive Jambi forest loss agreement map"></div>
+                  <div class="map-chip-tl">
+                    Jambi Province &middot; 2020 to 2024
+                    <span>2019 land-cover forest baseline &middot; EPSG:4326</span>
+                  </div>
+                  <details class="map-legend" open>
+                    <summary id="legend-title">Consensus (4 groups)</summary>
+                    <ul class="map-legend-list" id="legend-list"></ul>
+                  </details>
+                  <div class="map-status" id="map-status">Loading Jambi basemap and agreement layers...</div>
+                </div>
+              </div>
+
+              <aside class="fl-side-col" aria-label="Supporting validation statistics">
+                <div class="fl-side-block">
+                  <span class="fl-kicker">Purpose &amp; Baseline</span>
+                  <h2 class="fl-side-title">Land Cover, Not Legal Estate</h2>
+                  <p class="fl-side-copy">
+                    Global products show a 2.7x gap across Jambi because each defines tree cover and disturbance differently. The baseline intersects 2019 MapBiomas natural forest and peat swamp forest with JRC TMF and Hansen (&gt;= 30%), excluding oil palm and pulpwood plantations rather than using KLHK <em>fungsi kawasan hutan</em>.
+                  </p>
+                </div>
+
+                <div class="fl-side-block">
+                  <div class="fl-kpi-row" id="fl-kpis"></div>
+                </div>
+
+                <div class="fl-side-block">
+                  <h3 class="fl-side-title">Annual Mapped Loss (ha / year)</h3>
+                  <div id="fl-annual-chart"></div>
+                </div>
+
+                <div class="fl-side-block">
+                  <h3 class="fl-side-title">Agreement Breakdown (134,666 ha Union)</h3>
+                  <div class="fl-bars" id="fl-agreement-bars"></div>
+                </div>
+
+                <div class="fl-side-block">
+                  <h3 class="fl-side-title">2019 Strata &amp; 0.5 ha MMU Gate</h3>
+                  <div class="fl-strata-row" id="fl-strata-cards"></div>
+                  <p class="fl-side-copy" id="fl-mmu-note"></p>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <section class="read-guide" aria-label="How to read this">
+            <h2>How to read this</h2>
+            <p>
+              Start with <strong>Consensus (4 groups)</strong> to see where all three products agree
+              (<strong>14,698 ha</strong>, mostly on eastern peatland edges) versus where radar alerts
+              or optical products act alone (<strong>49,393 ha</strong> RADD-only along western foothills).
+            </p>
+            <p>
+              Switch to <strong>2019 Land Cover</strong> to inspect the <strong>Lowland</strong>
+              (1,062,493 ha) and <strong>Peat Swamp</strong> (163,856 ha) forest strata, or isolate
+              <strong>JRC Degradation</strong> (167,453 ha) to see why JRC TMF reports lower final deforestation.
+            </p>
+          </section>
+
+          <details class="disclosure">
+            <summary>Method, land-cover baseline, and provenance</summary>
+            <div class="disclosure-body">
+              <p>
+                <strong>2019 Land-Cover Baseline:</strong> Intersection of MapBiomas Indonesia Collection 4
+                (2019) classes <code>3</code> (Forest Formation), <code>5</code> (Mangrove), and
+                <code>76</code> (Peat Swamp Forest), JRC TMF <code>AnnualChange_2019</code> classes
+                <code>1</code> (Undisturbed) and <code>2</code> (Degraded), and Hansen
+                <code>treecover2000 &gt;= 30%</code>. Plantations (classes <code>9</code> and
+                <code>35</code>) and non-forest are excluded.
+              </p>
+              <p>
+                <strong>Products Compared (2020 to 2024):</strong> Hansen GFC v1.13 (30 m optical),
+                EC JRC TMF v1.2025 (30 m optical deforestation and degradation), and WRI / Wageningen RADD
+                <code>asia_20261125</code> (10 m Sentinel-1 SAR confidence 2 and 3 aggregated to the 30 m grid).
+              </p>
+              <p>
+                <strong>Why Reference Sampling Follows:</strong> Four-way 0.5 ha minimum mapping unit
+                sensitivity (4- vs 8-connectivity, filtered vs unfiltered) shifts mapped totals by
+                9.5% to 17.4%, exceeding the 5% gate. Error-adjusted area estimates require blind
+                reference interpretation across 3,909 stratified points.
+              </p>
+            </div>
+          </details>
+        </main>
+
+        <footer class="foot">
+          <span>XLab &middot; Indonesia Forest Loss Validation (Jambi Pilot)</span>
+          <div class="foot-links">
+            <a href="../">XLab</a>
+            <a href="https://dmxsan.dev/">dmxsan.dev</a>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="../assets/theme.js"></script>
+    <script src="../assets/vendor/maplibre-gl-csp.js"></script>
+    <script src="../assets/vendor/pmtiles.js"></script>
+    <script src="./viewer.js"></script>
+  </body>
+</html>

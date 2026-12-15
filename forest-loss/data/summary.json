@@ -1,0 +1,617 @@
+{
+  "schema_version": "1.0.0",
+  "stage": "ongoing_experiment",
+  "diagnostic_banner": "Unvalidated Mapped-Loss Diagnostic (Not Error-Adjusted). Figures show raw pixel-level product overlap inside the 2019 forest baseline while blind stratified reference labelling is in progress.",
+  "area_method": "Cosine-latitude row-weighted 30 m WGS84 grid (110,540 m/deg lat x 111,320 m/deg lon x cos(lat)).",
+  "study_area": {
+    "name": "Jambi Province Pilot",
+    "province_name": "Jambi",
+    "province_code": "15",
+    "bbox_wgs84": [
+      101.130557,
+      -2.770058,
+      104.500829,
+      -0.730431
+    ]
+  },
+  "study_window": {
+    "start_year": 2020,
+    "end_year": 2024
+  },
+  "domain": {
+    "pixels": 13630387,
+    "area_ha": 1226349.06,
+    "area_km2": 12263.49,
+    "definition": "Intersection of MapBiomas Indonesia Col 4 2019 forest classes {3, 5, 76}, JRC TMF AnnualChange 2019 classes {1, 2} (undisturbed and degraded; class 4 regrowth excluded), and Hansen treecover2000 >= 30% inside Jambi Province."
+  },
+  "proxy_disclosure": "WRI RADD monitoring coverage uses a Sentinel-1 IW VV acquisition-count proxy (>= 20 valid observations across 2020-2024; observed minimum 229 across Jambi), paired with the Wageningen 2019 primary humid tropical forest baseline (v20240703). This is a sensor-observation proxy, not an official Wageningen monitoring mask.",
+  "coverage_ledger": [
+    {
+      "stratum": "lowland_forest",
+      "hansen_pixels": 11809756,
+      "jrc_pixels": 11809756,
+      "radd_pixels": 11809756,
+      "common_pixels": 11809756,
+      "gate_ratio": 1.0,
+      "gate_pass": true
+    },
+    {
+      "stratum": "peat_forest",
+      "hansen_pixels": 1820631,
+      "jrc_pixels": 1820631,
+      "radd_pixels": 1820631,
+      "common_pixels": 1820631,
+      "gate_ratio": 1.0,
+      "gate_pass": true
+    },
+    {
+      "stratum": "plantation",
+      "hansen_pixels": 0,
+      "jrc_pixels": 0,
+      "radd_pixels": 0,
+      "common_pixels": 0,
+      "gate_ratio": 0.0,
+      "gate_pass": false
+    },
+    {
+      "stratum": "non_forest",
+      "hansen_pixels": 0,
+      "jrc_pixels": 0,
+      "radd_pixels": 0,
+      "common_pixels": 0,
+      "gate_ratio": 0.0,
+      "gate_pass": false
+    }
+  ],
+  "products": [
+    {
+      "id": "hansen_gfc",
+      "name": "Hansen Global Forest Change (UMD)",
+      "version": "GFC-2025-v1.13",
+      "sensor_type": "optical",
+      "resolution_m": 30.0,
+      "cadence": "Annual",
+      "licence": "CC-BY-4.0",
+      "definition": "Stand-replacement disturbance or complete tree canopy removal at 30 m Landsat scale (treecover2000 >= 30%), without separating natural forest from plantations.",
+      "citation": "Hansen et al. (2013), Science 342(6160), 850-853"
+    },
+    {
+      "id": "jrc_tmf",
+      "name": "JRC Tropical Moist Forests (EC JRC)",
+      "version": "TMF v1.2025",
+      "sensor_type": "optical",
+      "resolution_m": 30.0,
+      "cadence": "Annual transition (from sub-annual Landsat)",
+      "licence": "Copernicus JRC open data, attribution required",
+      "definition": "Long-term conversion of tropical moist forest to deforested land (AnnualChange class 3); short-term or partial canopy openings are reported separately as degradation (class 2).",
+      "citation": "Vancutsem et al. (2021), Science Advances 7(10), eabe1603"
+    },
+    {
+      "id": "wri_radd",
+      "name": "Radar Alerts for Detecting Deforestation (WRI / Wageningen)",
+      "version": "asia_20261125 (version_date 2026-11-29)",
+      "sensor_type": "radar",
+      "resolution_m": 10.0,
+      "cadence": "Near-real-time event (Sentinel-1 C-band SAR)",
+      "licence": "CC BY 4.0",
+      "definition": "All-weather Sentinel-1 SAR forest disturbance alerts (confidence classes 2 and 3) aggregated from 10 m to the 30 m grid using an any-alert, earliest-date rule.",
+      "citation": "Reiche et al. (2021), Environmental Research Letters 16(2), 024005"
+    }
+  ],
+  "single_product_loss": {
+    "hansen_gfc": {
+      "pixels": 881504,
+      "area_ha": 79316.98,
+      "area_km2": 793.17,
+      "share_of_domain": 0.064677
+    },
+    "jrc_tmf": {
+      "pixels": 381880,
+      "area_ha": 34361.63,
+      "area_km2": 343.62,
+      "share_of_domain": 0.028019
+    },
+    "wri_radd": {
+      "pixels": 1031032,
+      "area_ha": 92765.52,
+      "area_km2": 927.66,
+      "share_of_domain": 0.075644
+    },
+    "jrc_degradation": {
+      "pixels": 1861173,
+      "area_ha": 167453.43,
+      "area_km2": 1674.53,
+      "share_of_domain": 0.136546
+    }
+  },
+  "combined": {
+    "unanimous_3of3": {
+      "pixels": 163344,
+      "area_ha": 14698.03,
+      "area_km2": 146.98,
+      "share_of_domain": 0.011985
+    },
+    "majority_2of3": {
+      "pixels": 634368,
+      "area_ha": 57079.95,
+      "area_km2": 570.8,
+      "share_of_domain": 0.046545
+    },
+    "union_any": {
+      "pixels": 1496704,
+      "area_ha": 134666.15,
+      "area_km2": 1346.66,
+      "share_of_domain": 0.109811
+    },
+    "product_total_median_ha": 79316.98
+  },
+  "agreement_classes": [
+    {
+      "code": 1,
+      "name": "unanimous_loss",
+      "label": "Unanimous loss (Hansen + JRC + RADD)",
+      "pixels": 163344,
+      "area_ha": 14698.03,
+      "share_of_domain": 0.011985
+    },
+    {
+      "code": 2,
+      "name": "optical_only",
+      "label": "Optical-only (Hansen + JRC)",
+      "pixels": 152336,
+      "area_ha": 13707.0,
+      "share_of_domain": 0.011177
+    },
+    {
+      "code": 3,
+      "name": "hansen_radar",
+      "label": "Hansen + RADD",
+      "pixels": 296622,
+      "area_ha": 26689.46,
+      "share_of_domain": 0.021763
+    },
+    {
+      "code": 4,
+      "name": "jrc_radar",
+      "label": "JRC + RADD",
+      "pixels": 22066,
+      "area_ha": 1985.46,
+      "share_of_domain": 0.001619
+    },
+    {
+      "code": 5,
+      "name": "hansen_only",
+      "label": "Hansen-only",
+      "pixels": 269202,
+      "area_ha": 24222.49,
+      "share_of_domain": 0.019752
+    },
+    {
+      "code": 6,
+      "name": "jrc_only",
+      "label": "JRC-only",
+      "pixels": 44134,
+      "area_ha": 3971.14,
+      "share_of_domain": 0.003238
+    },
+    {
+      "code": 7,
+      "name": "radar_only",
+      "label": "RADD-only",
+      "pixels": 549000,
+      "area_ha": 49392.57,
+      "share_of_domain": 0.040276
+    },
+    {
+      "code": 8,
+      "name": "unanimous_no_loss",
+      "label": "Unanimous no-loss",
+      "pixels": 10887552,
+      "area_ha": 979569.5,
+      "share_of_domain": 0.798769
+    },
+    {
+      "code": 9,
+      "name": "degradation_only",
+      "label": "JRC degradation-only (no deforestation flag)",
+      "pixels": 1246131,
+      "area_ha": 112113.41,
+      "share_of_domain": 0.09142
+    }
+  ],
+  "annual_loss": [
+    {
+      "year": 2020,
+      "hansen_gfc_ha": 23586.43,
+      "jrc_tmf_ha": 10909.55,
+      "wri_radd_ha": 27555.72
+    },
+    {
+      "year": 2021,
+      "hansen_gfc_ha": 13665.52,
+      "jrc_tmf_ha": 4137.86,
+      "wri_radd_ha": 17073.9
+    },
+    {
+      "year": 2022,
+      "hansen_gfc_ha": 14758.34,
+      "jrc_tmf_ha": 5640.57,
+      "wri_radd_ha": 17834.86
+    },
+    {
+      "year": 2023,
+      "hansen_gfc_ha": 14030.31,
+      "jrc_tmf_ha": 6738.37,
+      "wri_radd_ha": 15351.21
+    },
+    {
+      "year": 2024,
+      "hansen_gfc_ha": 13276.37,
+      "jrc_tmf_ha": 6935.29,
+      "wri_radd_ha": 14949.83
+    }
+  ],
+  "strata": [
+    {
+      "stratum": "lowland_forest",
+      "domain_pixels": 11809756,
+      "domain_area_ha": 1062493.05,
+      "hansen_gfc_ha": 64659.95,
+      "jrc_tmf_ha": 25598.99,
+      "wri_radd_ha": 80680.84,
+      "majority_2of3_ha": 44606.82,
+      "unanimous_3of3_ha": 8344.58,
+      "union_any_ha": 117988.39
+    },
+    {
+      "stratum": "peat_forest",
+      "domain_pixels": 1820631,
+      "domain_area_ha": 163856.0,
+      "hansen_gfc_ha": 14657.03,
+      "jrc_tmf_ha": 8762.64,
+      "wri_radd_ha": 12084.68,
+      "majority_2of3_ha": 12473.13,
+      "unanimous_3of3_ha": 6353.46,
+      "union_any_ha": 16677.76
+    }
+  ],
+  "mmu_sensitivity": [
+    {
+      "target": "hansen_gfc",
+      "label": "Hansen GFC (2020-2024)",
+      "mmu_ha": 0.5,
+      "min_pixels": 6,
+      "spread": 0.108313,
+      "corner_join_ratio": 0.017744,
+      "headline_allowed": false,
+      "escalation_reasons": [
+        "Loss area spread 0.1083 exceeds the 5% gate",
+        "Corner-only joins 0.0177 exceed the 0.5% gate"
+      ],
+      "variants": [
+        {
+          "variant": "4_connected_filtered",
+          "connectivity": 4,
+          "filtered": true,
+          "loss_pixels": 742111,
+          "loss_area_ha": 66775.21,
+          "corner_joins": 477
+        },
+        {
+          "variant": "4_connected_unfiltered",
+          "connectivity": 4,
+          "filtered": false,
+          "loss_pixels": 802519,
+          "loss_area_ha": 72210.28,
+          "corner_joins": 2109
+        },
+        {
+          "variant": "8_connected_filtered",
+          "connectivity": 8,
+          "filtered": true,
+          "loss_pixels": 751660,
+          "loss_area_ha": 67634.43,
+          "corner_joins": 593
+        },
+        {
+          "variant": "8_connected_unfiltered",
+          "connectivity": 8,
+          "filtered": false,
+          "loss_pixels": 826681,
+          "loss_area_ha": 74384.34,
+          "corner_joins": 14669
+        }
+      ]
+    },
+    {
+      "target": "jrc_tmf",
+      "label": "JRC TMF Deforestation (2020-2024)",
+      "mmu_ha": 0.5,
+      "min_pixels": 6,
+      "spread": 0.174387,
+      "corner_join_ratio": 0.034124,
+      "headline_allowed": false,
+      "escalation_reasons": [
+        "Loss area spread 0.1744 exceeds the 5% gate",
+        "Corner-only joins 0.0341 exceed the 0.5% gate"
+      ],
+      "variants": [
+        {
+          "variant": "4_connected_filtered",
+          "connectivity": 4,
+          "filtered": true,
+          "loss_pixels": 277127,
+          "loss_area_ha": 24936.41,
+          "corner_joins": 228
+        },
+        {
+          "variant": "4_connected_unfiltered",
+          "connectivity": 4,
+          "filtered": false,
+          "loss_pixels": 310817,
+          "loss_area_ha": 27967.64,
+          "corner_joins": 1162
+        },
+        {
+          "variant": "8_connected_filtered",
+          "connectivity": 8,
+          "filtered": true,
+          "loss_pixels": 284452,
+          "loss_area_ha": 25595.51,
+          "corner_joins": 306
+        },
+        {
+          "variant": "8_connected_unfiltered",
+          "connectivity": 8,
+          "filtered": false,
+          "loss_pixels": 329530,
+          "loss_area_ha": 29651.43,
+          "corner_joins": 11245
+        }
+      ]
+    },
+    {
+      "target": "wri_radd",
+      "label": "WRI RADD Alerts (2020-2024)",
+      "mmu_ha": 0.5,
+      "min_pixels": 6,
+      "spread": 0.095244,
+      "corner_join_ratio": 0.006957,
+      "headline_allowed": false,
+      "escalation_reasons": [
+        "Loss area spread 0.0952 exceeds the 5% gate",
+        "Corner-only joins 0.0070 exceed the 0.5% gate"
+      ],
+      "variants": [
+        {
+          "variant": "4_connected_filtered",
+          "connectivity": 4,
+          "filtered": true,
+          "loss_pixels": 884223,
+          "loss_area_ha": 79557.52,
+          "corner_joins": 557
+        },
+        {
+          "variant": "4_connected_unfiltered",
+          "connectivity": 4,
+          "filtered": false,
+          "loss_pixels": 962919,
+          "loss_area_ha": 86637.44,
+          "corner_joins": 2317
+        },
+        {
+          "variant": "8_connected_filtered",
+          "connectivity": 8,
+          "filtered": true,
+          "loss_pixels": 888839,
+          "loss_area_ha": 79972.85,
+          "corner_joins": 732
+        },
+        {
+          "variant": "8_connected_unfiltered",
+          "connectivity": 8,
+          "filtered": false,
+          "loss_pixels": 972534,
+          "loss_area_ha": 87502.55,
+          "corner_joins": 6766
+        }
+      ]
+    },
+    {
+      "target": "majority_2of3",
+      "label": "Majority Consensus (>=2 of 3)",
+      "mmu_ha": 0.5,
+      "min_pixels": 6,
+      "spread": 0.101648,
+      "corner_join_ratio": 0.018392,
+      "headline_allowed": false,
+      "escalation_reasons": [
+        "Loss area spread 0.1016 exceeds the 5% gate",
+        "Corner-only joins 0.0184 exceed the 0.5% gate"
+      ],
+      "variants": [
+        {
+          "variant": "4_connected_filtered",
+          "connectivity": 4,
+          "filtered": true,
+          "loss_pixels": 529380,
+          "loss_area_ha": 47633.77,
+          "corner_joins": 335
+        },
+        {
+          "variant": "4_connected_unfiltered",
+          "connectivity": 4,
+          "filtered": false,
+          "loss_pixels": 568646,
+          "loss_area_ha": 51166.56,
+          "corner_joins": 1546
+        },
+        {
+          "variant": "8_connected_filtered",
+          "connectivity": 8,
+          "filtered": true,
+          "loss_pixels": 536526,
+          "loss_area_ha": 48276.77,
+          "corner_joins": 413
+        },
+        {
+          "variant": "8_connected_unfiltered",
+          "connectivity": 8,
+          "filtered": false,
+          "loss_pixels": 585808,
+          "loss_area_ha": 52710.78,
+          "corner_joins": 10774
+        }
+      ]
+    }
+  ],
+  "labelling_progress": {
+    "total_samples": 3909,
+    "labelled_samples": 0,
+    "pilot_target": 400,
+    "status": "not_started",
+    "stratum_targets": {
+      "lowland_forest": 3404,
+      "peat_forest": 505
+    }
+  },
+  "provenance": [
+    {
+      "role": "pre_event_strata",
+      "product": "MapBiomas Indonesia Collection 4, annual land cover, 30 m",
+      "version": "Collection 4 v2 (2019)",
+      "source": "projects/mapbiomas-public/assets/indonesia/lulc/collection4/mapbiomas_indonesia_collection4_coverage_v2",
+      "licence": "CC BY 4.0",
+      "files": [
+        {
+          "role": "strata_2019",
+          "name": "mapbiomas_id_col4_2019_jambi.tif",
+          "sha256": "c15f48d99a3f124d9b5ddb05b1acaf1f89a24cd75e49adaaa232f0eceabcec0b",
+          "size_bytes": 9473104
+        }
+      ]
+    },
+    {
+      "role": "hansen_gfc",
+      "product": "hansen_gfc",
+      "version": "GFC-2025-v1.13",
+      "source": "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13",
+      "licence": "CC-BY-4.0",
+      "files": [
+        {
+          "role": "lossyear",
+          "name": "Hansen_GFC-2025-v1.13_lossyear_00N_100E.tif",
+          "sha256": "4a676e1df62215ee7ec22f68d7ff610eac1ffcacbe091dcb398c49748759ca9c",
+          "size_bytes": 85664038
+        },
+        {
+          "role": "treecover2000",
+          "name": "Hansen_GFC-2025-v1.13_treecover2000_00N_100E.tif",
+          "sha256": "513e7116a37ae3f8b51b11839625b17519730a8dd7b6df9347f4305cb5821d69",
+          "size_bytes": 281247373
+        }
+      ]
+    },
+    {
+      "role": "jrc_tmf",
+      "product": "jrc_tmf",
+      "version": "TMF v1.2025",
+      "source": "https://data.source.coop/epoch/jrc-tmf/v1_2025/N0_E100",
+      "licence": "Copernicus JRC open data, attribution required",
+      "files": [
+        {
+          "role": "deforestation_year",
+          "name": "DeforestationYear.tif",
+          "sha256": "75cbc0fa9fea9672718d543815971a6d706e303601961fc58c1cee40c20e9e4e",
+          "size_bytes": 146960748
+        },
+        {
+          "role": "degradation_year",
+          "name": "DegradationYear.tif",
+          "sha256": "79a83c8199a332fc0476a5279bfd40a50d96235e68c1f330b206f42a8c831423",
+          "size_bytes": 104036787
+        },
+        {
+          "role": "annual_change_2019",
+          "name": "AnnualChange_2019.tif",
+          "sha256": "ab92c8c81ce4752539fdb0172cbe1ba5009a206f63a125f6be876622661c2482",
+          "size_bytes": 77724783
+        },
+        {
+          "role": "annual_change_2020",
+          "name": "AnnualChange_2020.tif",
+          "sha256": "74e9d8c5a25df8062dde436bc1dfe03a5f9e2482a7e6c3f3233196daf25cf496",
+          "size_bytes": 79984694
+        },
+        {
+          "role": "annual_change_2021",
+          "name": "AnnualChange_2021.tif",
+          "sha256": "8e2fb8b3f2877bad939ba69e7dded16d628dbb5a6912fe49566cc965f25f1229",
+          "size_bytes": 80110874
+        },
+        {
+          "role": "annual_change_2022",
+          "name": "AnnualChange_2022.tif",
+          "sha256": "b418063f3eeed1acfc05932f12b4646f4c8e88ce8a8559ad5f0d393c1e7f9565",
+          "size_bytes": 80054945
+        },
+        {
+          "role": "annual_change_2023",
+          "name": "AnnualChange_2023.tif",
+          "sha256": "d19ab1d16f1f1cb518f053e2f3e09073714fae8ab3b1229068cf310fc9e53a40",
+          "size_bytes": 80058016
+        },
+        {
+          "role": "annual_change_2024",
+          "name": "AnnualChange_2024.tif",
+          "sha256": "584ed6559e3283cd41dcfea400187b6b9b8867ce6014d0d0a43a8a532bbdfd68",
+          "size_bytes": 79919437
+        }
+      ]
+    },
+    {
+      "role": "wri_radd",
+      "product": "wri_radd",
+      "version": "asia_20261125 (version_date 2026-11-29)",
+      "source": "projects/radar-wur/raddalert/v1/asia_20261125",
+      "licence": "CC BY 4.0",
+      "files": [
+        {
+          "role": "date_yydoy_confidence_2_3",
+          "name": "radd_jambi_asia_20261125_yydoy.tif",
+          "sha256": "5ad92f99c292fafee1624ac7801e3854e55de92d2e4fb35a7a6d91c2b7fceb6f",
+          "size_bytes": 7061169
+        }
+      ]
+    },
+    {
+      "role": "wri_radd_footprint",
+      "product": "wri_radd",
+      "version": "s1_obs_2020_2024 + forest_baseline_2019_v20240703",
+      "source": "COPERNICUS/S1_GRD IW + projects/radar-wur/raddalert/v1/radd_asia_primaryhumidtropicalforest_baseline2019_v20240703",
+      "licence": "Copernicus Sentinel data / CC BY 4.0, attribution required",
+      "files": [
+        {
+          "role": "monitoring_footprint",
+          "name": "radd_s1_observations_jambi_2020_2024.tif",
+          "sha256": "706a5e37ff3bd06b7d5e9b34459f919bf8d598cd5406c13e78f8075cc956a87f",
+          "size_bytes": 1124749
+        },
+        {
+          "role": "forest_baseline_2019",
+          "name": "radd_asia_forest_baseline_2019_v20240703_jambi.tif",
+          "sha256": "862ed63b702d1e163bd4cb004713695222aaacc9b5908374d40716e2f1b7a309",
+          "size_bytes": 2512687
+        }
+      ]
+    }
+  ],
+  "attributions": [
+    "Hansen/UMD/Google/USGS/NASA Global Forest Change (CC BY 4.0) - Hansen et al. (2013)",
+    "European Commission JRC Tropical Moist Forests v1.2025 - Vancutsem et al. (2021)",
+    "WRI / Wageningen University RADD Alerts & 2019 Forest Baseline (CC BY 4.0) - Reiche et al. (2021)",
+    "MapBiomas Indonesia Collection 4 Annual Land Cover (CC BY 4.0)",
+    "Copernicus Sentinel-1 IW GRD acquisition counts (Copernicus open data)",
+    "Statistical estimation design follows Olofsson et al. (2014), Remote Sensing of Environment 148, 42-57"
+  ]
+}

@@ -15,12 +15,14 @@
 - [Automatic Deforestation Detection](https://lab.dmxsan.dev/deforestation/): Prototype U-Net for binary deforestation segmentation on satellite imagery, with a confidence threshold preview and collapsed 44-epoch training inspector.
 - [Indonesia Administrative Boundaries](https://lab.dmxsan.dev/indo-boundaries/): Interactive PMTiles vector map explorer for BIG June 2026 Indonesian provinces (38), districts (514), subdistricts (7,432), and villages (83,536 coded) with Kemendagri codes and direct GeoJSON downloads.
 - [Yogyakarta Bus Network (CekRuteBus)](https://lab.dmxsan.dev/cekrutebus-jogja/): Interactive WebGIS explorer for 21 Trans Jogja and Teman Bus corridors and 370 surveyed stops with shelter typologies and field photos.
+- [Indonesia Forest Loss Validation](https://lab.dmxsan.dev/forest-loss/): Map-first comparison of Hansen GFC, JRC TMF, and WRI RADD forest loss (2020-2024) across Jambi Province on a 2019 land-cover baseline.
 
 ## Experiments
 
 - [Automatic Deforestation Detection](https://lab.dmxsan.dev/deforestation/): Detects deforestation from satellite imagery using a deep learning U-Net model. (Category: GeoAI | Status: PROTOTYPE | Repo: https://github.com/dmxsan/automatic-deforestation-detection | Notebook: https://github.com/dmxsan/automatic-deforestation-detection/blob/main/UNet-Deforestation.ipynb)
 - [Indonesia Administrative Boundaries](https://lab.dmxsan.dev/indo-boundaries/): Explore BIG June 2026 Indonesian provinces, districts, subdistricts, and villages via Cloudflare R2 PMTiles and download direct GeoJSON files. (Category: WebGIS | Status: DEMO | Repo: https://github.com/dmxsan/indonesia-admin-boundaries | Dataset: https://huggingface.co/datasets/dmxsan/indonesia-admin-boundaries | Write-up: https://dmxsan.dev/projects/indonesia-admin-boundaries/)
 - [Yogyakarta Bus Network (CekRuteBus)](https://lab.dmxsan.dev/cekrutebus-jogja/): Explore 21 Trans Jogja and Teman Bus corridors alongside 370 surveyed stops and field photos. (Category: WebGIS | Status: DEMO | Repo: https://github.com/dmxsan/jogja.cekrutebus.id-frontend | Assets: https://github.com/dmxsan/cekrutebus-assets)
+- [Indonesia Forest Loss Validation](https://lab.dmxsan.dev/forest-loss/): Compare Hansen GFC, JRC TMF, and WRI RADD across Jambi on a shared 2019 land-cover baseline. (Category: Remote Sensing | Status: PROTOTYPE | Scope: Jambi Pilot 2020-2024)
 
 ## Profiles & Contact
 
