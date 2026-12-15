@@ -473,20 +473,26 @@
 
     const protocol = new pmtiles.Protocol();
     maplibregl.addProtocol('pmtiles', protocol.tile);
-    maplibregl.workerUrl = '../assets/vendor/maplibre-gl-csp-worker.js';
+    maplibregl.setWorkerUrl('../assets/vendor/maplibre-gl-csp-worker.js');
 
-    const map = new maplibregl.Map({
-      container: mapCanvasEl,
-      style: buildMapStyle(),
-      center: DEFAULT_CENTER,
-      zoom: DEFAULT_ZOOM,
-      minZoom: 6,
-      maxZoom: 14,
-      maxBounds: [
-        [99.5, -4.0],
-        [106.0, 0.5],
-      ],
-    });
+    let map;
+    try {
+      map = new maplibregl.Map({
+        container: mapCanvasEl,
+        style: buildMapStyle(),
+        center: DEFAULT_CENTER,
+        zoom: DEFAULT_ZOOM,
+        minZoom: 6,
+        maxZoom: 14,
+        maxBounds: [
+          [99.5, -4.0],
+          [106.0, 0.5],
+        ],
+      });
+    } catch {
+      if (mapStatus) mapStatus.textContent = 'WebGL is unavailable in this browser.';
+      return;
+    }
     state.map = map;
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
@@ -494,6 +500,14 @@
     map.on('load', () => {
       if (mapStatus) mapStatus.hidden = true;
       map.fitBounds(JAMBI_BOUNDS, { padding: 28, duration: 0 });
+    });
+
+    map.on('error', (ev) => {
+      if (mapStatus && !map.loaded()) {
+        const msg = ev && ev.error && ev.error.message ? ev.error.message : 'Basemap or layer failed to load.';
+        mapStatus.textContent = `Map error: ${msg}`;
+        mapStatus.hidden = false;
+      }
     });
 
     window.addEventListener('dmxsan:themechange', applyThemeToMap);

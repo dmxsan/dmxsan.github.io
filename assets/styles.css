@@ -420,7 +420,7 @@ summary:focus-visible,
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(260px, 1fr);
   gap: 20px;
-  align-items: start;
+  align-items: stretch;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--line);
 }
@@ -448,6 +448,8 @@ summary:focus-visible,
 }
 
 .intro {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -468,7 +470,8 @@ summary:focus-visible,
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  margin-top: 14px;
+  margin-top: auto;
+  padding-top: 14px;
 }
 
 .search-input {
