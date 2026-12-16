@@ -34,6 +34,8 @@
     hoveredLayer: null,
     searchMatches: [],
     searchIndex: -1,
+    searchActive: false,
+    searchPending: false,
     searchSubdistricts: null,
     searchVillages: null,
     searchLoadPromise: null,
@@ -43,6 +45,7 @@
   const layerMetaEl = document.getElementById('layer-meta');
   const searchInput = document.getElementById('region-search');
   const searchList = document.getElementById('region-results');
+  const searchStatus = document.getElementById('region-search-status');
   const resetViewBtn = document.getElementById('reset-view-btn');
   const mapCanvasEl = document.getElementById('map-canvas');
   const zoomHintEl = document.getElementById('map-zoom-hint');
@@ -1292,6 +1295,7 @@
     const loadOne = (url) =>
       url ? fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
 
+    state.searchPending = true;
     state.searchLoadPromise = Promise.all([loadOne(subUrl), loadOne(vilUrl)]).then(([subs, vils]) => {
       if (Array.isArray(subs)) {
         subs.forEach((r) => {
@@ -1305,7 +1309,8 @@
         });
         state.searchVillages = vils;
       }
-      if (searchInput && searchInput.value.trim()) {
+      state.searchPending = false;
+      if (state.searchActive) {
         renderSearchResults(searchInput.value);
       }
     });
@@ -1383,19 +1388,24 @@
   function closeSearchResults() {
     state.searchMatches = [];
     state.searchIndex = -1;
+    state.searchActive = false;
     if (searchList) {
+      searchInput.setAttribute('aria-expanded', 'false');
+      searchInput.removeAttribute('aria-activedescendant');
       searchList.hidden = true;
-      while (searchList.firstChild) searchList.removeChild(searchList.firstChild);
+      searchList.replaceChildren();
+      searchStatus.classList.add('sr-only');
+      searchStatus.textContent = '';
     }
   }
 
   function renderSearchResults(query) {
-    if (!state.catalog || !searchList) return;
+    if (!searchList) return;
+    closeSearchResults();
     const q = query.trim().toLowerCase();
-    if (!q) {
-      closeSearchResults();
-      return;
-    }
+    if (!q) return;
+    state.searchActive = true;
+    if (!state.catalog) return;
 
     ensureDeepSearchLoaded();
 
@@ -1489,22 +1499,25 @@
     }
 
     state.searchMatches = matches.slice(0, maxTotal);
-    state.searchIndex = state.searchMatches.length ? 0 : -1;
-    while (searchList.firstChild) searchList.removeChild(searchList.firstChild);
-
-    if (state.searchMatches.length === 0) {
-      searchList.hidden = true;
+    const count = state.searchMatches.length;
+    searchStatus.classList.toggle('sr-only', count > 0);
+    if (!count) {
+      searchStatus.textContent = state.searchPending && q.length >= 2
+        ? 'Searching administrative regions...'
+        : 'No matching administrative regions.';
       return;
     }
+    state.searchIndex = 0;
 
     state.searchMatches.forEach((m, idx) => {
       const li = document.createElement('li');
       li.setAttribute('role', 'presentation');
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.tabIndex = -1;
+      btn.id = `region-option-${idx}`;
       btn.className = 'map-search-opt';
       btn.setAttribute('role', 'option');
-      btn.setAttribute('aria-selected', String(idx === state.searchIndex));
 
       const titleSpan = document.createElement('span');
       titleSpan.textContent = m.title;
@@ -1519,6 +1532,9 @@
       searchList.appendChild(li);
     });
     searchList.hidden = false;
+    searchInput.setAttribute('aria-expanded', 'true');
+    updateSearchHighlight();
+    searchStatus.textContent = count === 1 ? '1 result shown.' : `${count} results shown.`;
   }
 
   function updateSearchHighlight() {
@@ -1527,6 +1543,9 @@
     opts.forEach((opt, idx) => {
       opt.setAttribute('aria-selected', String(idx === state.searchIndex));
     });
+    const active = opts[state.searchIndex];
+    searchInput.setAttribute('aria-activedescendant', active.id);
+    active.scrollIntoView({ block: 'nearest' });
   }
 
   function formatHoverTag(layer, props) {
@@ -1645,8 +1664,19 @@
       searchInput.addEventListener('input', () => {
         renderSearchResults(searchInput.value);
       });
+      searchInput.addEventListener('blur', (ev) => {
+        if (ev.relatedTarget && !searchList.contains(ev.relatedTarget)) closeSearchResults();
+      });
+      searchList.addEventListener('mousedown', (ev) => {
+        if (ev.target.closest('.map-search-opt')) ev.preventDefault();
+      });
 
       searchInput.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && state.searchActive) {
+          ev.preventDefault();
+          closeSearchResults();
+          return;
+        }
         if (!state.searchMatches.length) return;
         if (ev.key === 'ArrowDown') {
           ev.preventDefault();
@@ -1660,8 +1690,6 @@
         } else if (ev.key === 'Enter' && state.searchIndex >= 0) {
           ev.preventDefault();
           selectSearchMatch(state.searchMatches[state.searchIndex]);
-        } else if (ev.key === 'Escape') {
-          closeSearchResults();
         }
       });
 
@@ -1689,6 +1717,7 @@
       state.catalog = await catRes.json();
       state.manifest = await manRes.json();
       renderDefaultInspector();
+      if (state.searchActive) renderSearchResults(searchInput.value);
     } catch {
       showMapStatus('Could not load boundary metadata. Refresh to retry.');
       return;

@@ -345,13 +345,82 @@
     }
   }
 
+  function renderAnnualChart(rows) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    const width = annualChartWrap.clientWidth;
+    svg.setAttribute('viewBox', `0 0 ${width} 120`);
+    svg.setAttribute('class', 'fl-chart-svg');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Annual mapped forest loss 2020 to 2024');
+
+    const maxVal = 30000;
+    const baseY = 98;
+    const chartH = 78;
+    [0, 15000, 30000].forEach((tick) => {
+      const y = baseY - (tick / maxVal) * chartH;
+      const ln = document.createElementNS(svgNS, 'line');
+      ln.setAttribute('x1', '32');
+      ln.setAttribute('x2', String(width - 4));
+      ln.setAttribute('y1', y.toFixed(1));
+      ln.setAttribute('y2', y.toFixed(1));
+      ln.setAttribute('stroke', 'var(--line)');
+      ln.setAttribute('stroke-width', '1');
+      svg.appendChild(ln);
+
+      const lbl = document.createElementNS(svgNS, 'text');
+      lbl.setAttribute('x', '28');
+      lbl.setAttribute('y', (y + 3).toFixed(1));
+      lbl.setAttribute('text-anchor', 'end');
+      lbl.setAttribute('fill', 'var(--muted)');
+      lbl.setAttribute('font-size', '11');
+      lbl.setAttribute('font-family', 'var(--font-mono)');
+      lbl.textContent = tick === 0 ? '0' : `${tick / 1000}k`;
+      svg.appendChild(lbl);
+    });
+
+    const groupWidth = (width - 36) / rows.length;
+    const step = groupWidth * 0.22;
+    const barWidth = step * 0.84;
+    rows.forEach((row, idx) => {
+      const center = 32 + (idx + 0.5) * groupWidth;
+      const bars = [
+        { v: row.wri_radd_ha, c: 'var(--nir)', x: 0 },
+        { v: row.hansen_gfc_ha, c: 'var(--amber)', x: 1 },
+        { v: row.jrc_tmf_ha, c: 'var(--sar)', x: 2 },
+      ];
+      bars.forEach((b) => {
+        const h = (b.v / maxVal) * chartH;
+        const r = document.createElementNS(svgNS, 'rect');
+        r.setAttribute('x', String(center + (b.x - 1) * step - barWidth / 2));
+        r.setAttribute('y', (baseY - h).toFixed(1));
+        r.setAttribute('width', String(barWidth));
+        r.setAttribute('height', h.toFixed(1));
+        r.setAttribute('rx', '1.5');
+        r.setAttribute('fill', b.c);
+        svg.appendChild(r);
+      });
+      const yr = document.createElementNS(svgNS, 'text');
+      yr.setAttribute('x', String(center));
+      yr.setAttribute('y', String(baseY + 16));
+      yr.setAttribute('text-anchor', 'middle');
+      yr.setAttribute('fill', 'var(--muted)');
+      yr.setAttribute('font-size', '11');
+      yr.setAttribute('font-family', 'var(--font-mono)');
+      yr.textContent = String(row.year);
+      svg.appendChild(yr);
+    });
+
+    annualChartWrap.replaceChildren(svg);
+  }
+
   function renderSidebar(summary) {
     if (!summary) return;
     const single = summary.single_product_loss || {};
     const kpis = [
-      { lbl: 'WRI RADD', val: fmtHa((single.wri_radd && single.wri_radd.area_ha) || 0), color: 'rgb(224, 107, 116)' },
-      { lbl: 'Hansen GFC', val: fmtHa((single.hansen_gfc && single.hansen_gfc.area_ha) || 0), color: 'rgb(224, 169, 79)' },
-      { lbl: 'JRC TMF', val: fmtHa((single.jrc_tmf && single.jrc_tmf.area_ha) || 0), color: 'rgb(93, 169, 233)' },
+      { lbl: 'WRI RADD', val: fmtHa((single.wri_radd && single.wri_radd.area_ha) || 0), color: 'var(--nir)' },
+      { lbl: 'Hansen GFC', val: fmtHa((single.hansen_gfc && single.hansen_gfc.area_ha) || 0), color: 'var(--amber)' },
+      { lbl: 'JRC TMF', val: fmtHa((single.jrc_tmf && single.jrc_tmf.area_ha) || 0), color: 'var(--sar)' },
     ];
     if (kpiWrap) {
       kpiWrap.replaceChildren(
@@ -373,68 +442,7 @@
     }
 
     if (annualChartWrap && Array.isArray(summary.annual_loss)) {
-      const svgNS = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(svgNS, 'svg');
-      svg.setAttribute('viewBox', '0 0 340 120');
-      svg.setAttribute('class', 'fl-chart-svg');
-      svg.setAttribute('role', 'img');
-      svg.setAttribute('aria-label', 'Annual mapped forest loss 2020 to 2024');
-
-      const maxVal = 30000;
-      const baseY = 98;
-      const chartH = 78;
-      [0, 15000, 30000].forEach((tick) => {
-        const y = baseY - (tick / maxVal) * chartH;
-        const ln = document.createElementNS(svgNS, 'line');
-        ln.setAttribute('x1', '32');
-        ln.setAttribute('x2', '334');
-        ln.setAttribute('y1', y.toFixed(1));
-        ln.setAttribute('y2', y.toFixed(1));
-        ln.setAttribute('stroke', 'var(--line)');
-        ln.setAttribute('stroke-width', '1');
-        svg.appendChild(ln);
-
-        const lbl = document.createElementNS(svgNS, 'text');
-        lbl.setAttribute('x', '28');
-        lbl.setAttribute('y', (y + 3).toFixed(1));
-        lbl.setAttribute('text-anchor', 'end');
-        lbl.setAttribute('fill', 'var(--muted)');
-        lbl.setAttribute('font-size', '9');
-        lbl.setAttribute('font-family', 'var(--font-mono)');
-        lbl.textContent = tick === 0 ? '0' : `${tick / 1000}k`;
-        svg.appendChild(lbl);
-      });
-
-      summary.annual_loss.forEach((row, idx) => {
-        const gx = 44 + idx * 59;
-        const bars = [
-          { v: row.wri_radd_ha, c: 'rgb(224, 107, 116)', x: 0 },
-          { v: row.hansen_gfc_ha, c: 'rgb(224, 169, 79)', x: 13 },
-          { v: row.jrc_tmf_ha, c: 'rgb(93, 169, 233)', x: 26 },
-        ];
-        bars.forEach((b) => {
-          const h = (b.v / maxVal) * chartH;
-          const r = document.createElementNS(svgNS, 'rect');
-          r.setAttribute('x', String(gx + b.x));
-          r.setAttribute('y', (baseY - h).toFixed(1));
-          r.setAttribute('width', '11');
-          r.setAttribute('height', h.toFixed(1));
-          r.setAttribute('rx', '1.5');
-          r.setAttribute('fill', b.c);
-          svg.appendChild(r);
-        });
-        const yr = document.createElementNS(svgNS, 'text');
-        yr.setAttribute('x', String(gx + 18));
-        yr.setAttribute('y', String(baseY + 13));
-        yr.setAttribute('text-anchor', 'middle');
-        yr.setAttribute('fill', 'var(--muted)');
-        yr.setAttribute('font-size', '10');
-        yr.setAttribute('font-family', 'var(--font-mono)');
-        yr.textContent = String(row.year);
-        svg.appendChild(yr);
-      });
-
-      annualChartWrap.replaceChildren(svg);
+      new ResizeObserver(() => renderAnnualChart(summary.annual_loss)).observe(annualChartWrap);
     }
 
     if (agreementBarsWrap && Array.isArray(summary.agreement_classes)) {

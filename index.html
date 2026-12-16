@@ -238,47 +238,42 @@
             An open geospatial lab hosting in-progress experiments, spatial models, and interactive
             demos.
           </p>
-
-          <div id="lab-filters" class="filter-controls" hidden>
-            <input
-              type="search"
-              id="lab-search"
-              class="search-input"
-              placeholder="Filter experiments..."
-              aria-label="Filter experiments"
-            />
-            <div id="lab-categories" class="filter-pills" role="group" aria-label="Filter by category"></div>
-          </div>
         </section>
 
-        <section class="updates-panel" aria-label="Latest updates">
-          <div class="sec-head">
-            <h2 class="sec-title">Latest Updates</h2>
-          </div>
+        <details class="updates-panel" open>
+          <summary class="sec-title">Latest Updates</summary>
           <ul class="updates">
             <li>
               <span class="u-date">2026-12-15</span>
-              <a href="./forest-loss/" class="u-link">Indonesia Forest Loss Validation</a>
-              <span class="u-note">Added map-first Jambi comparison of Hansen GFC, JRC TMF, and WRI RADD (2020 to 2024) on a 2019 land-cover baseline.</span>
+              <a href="./forest-loss/" class="u-link">Added Jambi forest loss comparison</a>
             </li>
             <li>
               <span class="u-date">2026-12-14</span>
-              <a href="./cekrutebus-jogja/" class="u-link">Yogyakarta Bus Network (CekRuteBus)</a>
-              <span class="u-note">Added static Trans Jogja and Teman Bus corridor explorer across 21 routes and 370 surveyed stops.</span>
+              <a href="./cekrutebus-jogja/" class="u-link">Added Yogyakarta bus network</a>
             </li>
             <li>
               <span class="u-date">2026-12-14</span>
-              <a href="./indo-boundaries/" class="u-link">Indonesia Administrative Boundaries</a>
-              <span class="u-note">Added PMTiles vector boundary explorer across 38 provinces, 514 districts, 7,432 subdistricts, and 83,536 villages.</span>
+              <a href="./indo-boundaries/" class="u-link">Added administrative boundary viewer</a>
             </li>
           </ul>
-        </section>
+        </details>
       </div>
 
       <section aria-label="Experiments">
         <div class="sec-head">
           <h2 class="sec-title">Experiments</h2>
-          <span class="sec-meta" id="exp-count">4 entries</span>
+          <span class="sec-meta" id="exp-count" role="status">4 entries</span>
+        </div>
+
+        <div id="lab-filters" class="filter-controls" hidden>
+          <input
+            type="search"
+            id="lab-search"
+            class="search-input"
+            placeholder="Filter experiments..."
+            aria-label="Filter experiments"
+          />
+          <div id="lab-categories" class="filter-pills" role="group" aria-label="Filter by category"></div>
         </div>
 
         <ul class="proj-list" id="proj-list">
