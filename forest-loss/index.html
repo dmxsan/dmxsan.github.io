@@ -265,6 +265,18 @@
                 </div>
                 <button type="button" id="reset-view-btn" class="btn-secondary">Reset view</button>
               </div>
+              <div class="map-toolbar-row fl-toolbar-sub">
+                <div class="fl-basemap-group" role="group" aria-label="Select basemap">
+                  <span class="fl-ctrl-lbl">Basemap</span>
+                  <button type="button" class="btn-chip" data-basemap="vector" aria-pressed="true">Vector</button>
+                  <button type="button" class="btn-chip" data-basemap="satellite" aria-pressed="false">Satellite (Esri)</button>
+                </div>
+                <label class="fl-opacity-ctrl" for="overlay-opacity">
+                  <span class="fl-ctrl-lbl">Overlay</span>
+                  <input type="range" id="overlay-opacity" min="0" max="100" step="5" value="92" />
+                  <span class="fl-opacity-val" id="overlay-opacity-val">92%</span>
+                </label>
+              </div>
             </div>
 
             <div class="fl-workspace">

@@ -65,6 +65,9 @@
   const mapStatus = document.getElementById('map-status');
   const resetViewBtn = document.getElementById('reset-view-btn');
   const layerButtons = [...document.querySelectorAll('[data-layer]')];
+  const basemapButtons = [...document.querySelectorAll('[data-basemap]')];
+  const opacityInput = document.getElementById('overlay-opacity');
+  const opacityValEl = document.getElementById('overlay-opacity-val');
   const legendTitle = document.getElementById('legend-title');
   const legendList = document.getElementById('legend-list');
 
@@ -76,9 +79,14 @@
 
   if (!mapCanvasEl) return;
 
+  const VECTOR_BASE_LAYERS = ['base-earth', 'base-water', 'base-water-lines', 'base-roads'];
+
   const state = {
     map: null,
     activeLayer: 'consensus',
+    basemap: 'vector',
+    opacity: 0.92,
+    opacityTouched: false,
     summary: null,
   };
 
@@ -127,6 +135,13 @@
         maxzoom: 13,
         attribution: 'OpenStreetMap, Protomaps',
       },
+      satellite: {
+        type: 'raster',
+        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+        tileSize: 256,
+        maxzoom: 17,
+        attribution: 'Esri, Maxar, Earthstar Geographics',
+      },
     };
     const rasterLayers = [];
     Object.entries(LAYERS).forEach(([id, cfg]) => {
@@ -144,7 +159,7 @@
         },
         paint: {
           'raster-resampling': 'nearest',
-          'raster-opacity': 0.92,
+          'raster-opacity': state.opacity,
         },
       });
     });
@@ -158,6 +173,13 @@
           id: 'bg-canvas',
           type: 'background',
           paint: { 'background-color': p.canvas },
+        },
+        {
+          id: 'base-satellite',
+          type: 'raster',
+          source: 'satellite',
+          layout: { visibility: 'none' },
+          paint: { 'raster-opacity': 1 },
         },
         {
           id: 'base-earth',
@@ -240,9 +262,52 @@
     map.setPaintProperty('base-water', 'fill-color', p.water);
     map.setPaintProperty('base-water-lines', 'line-color', p.water);
     map.setPaintProperty('base-roads', 'line-color', p.roadMajor);
-    map.setPaintProperty('base-boundaries', 'line-color', p.boundary);
-    map.setPaintProperty('base-places', 'text-color', p.placeLabel);
-    map.setPaintProperty('base-places', 'text-halo-color', p.halo);
+    if (state.basemap === 'satellite') {
+      map.setPaintProperty('base-boundaries', 'line-color', 'rgba(255, 255, 255, 0.55)');
+      map.setPaintProperty('base-places', 'text-color', 'rgba(245, 246, 242, 0.95)');
+      map.setPaintProperty('base-places', 'text-halo-color', 'rgb(10, 14, 13)');
+    } else {
+      map.setPaintProperty('base-boundaries', 'line-color', p.boundary);
+      map.setPaintProperty('base-places', 'text-color', p.placeLabel);
+      map.setPaintProperty('base-places', 'text-halo-color', p.halo);
+    }
+  }
+
+  function setOverlayOpacity(val) {
+    state.opacity = val;
+    if (opacityInput) opacityInput.value = String(Math.round(val * 100));
+    if (opacityValEl) opacityValEl.textContent = `${Math.round(val * 100)}%`;
+    const map = state.map;
+    if (map && map.isStyleLoaded()) {
+      Object.keys(LAYERS).forEach((id) => {
+        if (map.getLayer(`lyr-${id}`)) {
+          map.setPaintProperty(`lyr-${id}`, 'raster-opacity', val);
+        }
+      });
+    }
+  }
+
+  function selectBasemap(mode) {
+    if (mode !== 'vector' && mode !== 'satellite') return;
+    state.basemap = mode;
+    basemapButtons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-basemap') === mode ? 'true' : 'false');
+    });
+    if (!state.opacityTouched) {
+      setOverlayOpacity(mode === 'satellite' ? 0.75 : 0.92);
+    }
+    const map = state.map;
+    if (!map || !map.isStyleLoaded()) return;
+    const isSat = mode === 'satellite';
+    if (map.getLayer('base-satellite')) {
+      map.setLayoutProperty('base-satellite', 'visibility', isSat ? 'visible' : 'none');
+    }
+    VECTOR_BASE_LAYERS.forEach((id) => {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, 'visibility', isSat ? 'none' : 'visible');
+      }
+    });
+    applyThemeToMap();
   }
 
   function renderLegend() {
@@ -447,6 +512,19 @@
         selectLayer(btn.getAttribute('data-layer'));
       });
     });
+
+    basemapButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectBasemap(btn.getAttribute('data-basemap'));
+      });
+    });
+
+    if (opacityInput) {
+      opacityInput.addEventListener('input', () => {
+        state.opacityTouched = true;
+        setOverlayOpacity(Number(opacityInput.value) / 100);
+      });
+    }
 
     if (resetViewBtn) {
       resetViewBtn.addEventListener('click', () => {

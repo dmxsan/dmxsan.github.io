@@ -33,6 +33,46 @@
   gap: 6px;
 }
 
+.fl-toolbar-sub {
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.fl-basemap-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.fl-ctrl-lbl {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.fl-opacity-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fl-opacity-ctrl input[type='range'] {
+  width: 110px;
+  accent-color: var(--ndvi);
+  cursor: pointer;
+}
+
+.fl-opacity-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink);
+  min-width: 34px;
+  text-align: right;
+}
+
 .fl-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
