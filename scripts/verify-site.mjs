@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
+import zlib from 'node:zlib';
 
 const ROOT_DIR = process.cwd();
 const SITE_ORIGIN = 'https://lab.dmxsan.dev';
@@ -820,6 +821,89 @@ async function checkLabManifestAndBoundaries() {
   return 'verified lab-sources.json, boundaries manifest/catalog (38 provinces, 514 districts, labelPt/area), DEMO labeling, and no public Open Work';
 }
 
+function decodeRgbaPng(buf) {
+  let width = 0;
+  let height = 0;
+  let colorType = 0;
+  const idatParts = [];
+  let offset = 8;
+  while (offset + 8 <= buf.length) {
+    const len = buf.readUInt32BE(offset);
+    const type = buf.subarray(offset + 4, offset + 8).toString('ascii');
+    const data = buf.subarray(offset + 8, offset + 8 + len);
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      colorType = data[9];
+    } else if (type === 'IDAT') {
+      idatParts.push(data);
+    } else if (type === 'IEND') {
+      break;
+    }
+    offset += 12 + len;
+  }
+  if (colorType !== 6 || !width || !height) {
+    throw new Error(`Expected RGBA PNG, got colorType=${colorType} (${width}x${height}).`);
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idatParts));
+  const bpp = 4;
+  const stride = width * bpp;
+  const out = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[y * (stride + 1)];
+    const rowIn = y * (stride + 1) + 1;
+    const rowOut = y * stride;
+    for (let x = 0; x < stride; x += 1) {
+      const val = raw[rowIn + x];
+      const a = x >= bpp ? out[rowOut + x - bpp] : 0;
+      const b = y > 0 ? out[rowOut - stride + x] : 0;
+      const c = x >= bpp && y > 0 ? out[rowOut - stride + x - bpp] : 0;
+      let recon = val;
+      if (filter === 1) recon = (val + a) & 0xff;
+      else if (filter === 2) recon = (val + b) & 0xff;
+      else if (filter === 3) recon = (val + ((a + b) >> 1)) & 0xff;
+      else if (filter === 4) {
+        const p = a + b - c;
+        const pa = Math.abs(p - a);
+        const pb = Math.abs(p - b);
+        const pc = Math.abs(p - c);
+        const pr = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+        recon = (val + pr) & 0xff;
+      }
+      out[rowOut + x] = recon;
+    }
+  }
+  return { width, height, rgba: out };
+}
+
+async function checkForestLossAssets() {
+  const errors = [];
+  const strataPath = path.join(ROOT_DIR, 'forest-loss/data/strata.png');
+  const buf = await fs.readFile(strataPath);
+  const { width, height, rgba } = decodeRgbaPng(buf);
+  let lowlandCount = 0;
+  let peatCount = 0;
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (rgba[i + 3] === 0) continue;
+    const r = rgba[i];
+    const g = rgba[i + 1];
+    const b = rgba[i + 2];
+    if (r === 45 && g === 118 && b === 76) lowlandCount += 1;
+    else if (r === 32 && g === 138 && b === 128) peatCount += 1;
+  }
+  if (lowlandCount === 0) {
+    errors.push('forest-loss/data/strata.png: missing Lowland forest pixels (code 0 must not be treated as nodata).');
+  }
+  if (peatCount === 0) {
+    errors.push('forest-loss/data/strata.png: missing Peat swamp forest pixels.');
+  }
+  if (lowlandCount > 0 && peatCount > 0 && lowlandCount <= peatCount) {
+    errors.push(`forest-loss/data/strata.png: expected Lowland (${lowlandCount} px) > Peat (${peatCount} px).`);
+  }
+  if (errors.length) return errors;
+  return `verified forest-loss/data/strata.png (${width}x${height}, lowland=${lowlandCount} px, peat=${peatCount} px)`;
+}
+
 async function main() {
   const allFiles = await walkFiles(ROOT_DIR);
   const htmlFiles = allFiles.filter((f) => path.extname(f) === '.html');
@@ -836,6 +920,7 @@ async function main() {
     ['Deforestation prototype & labeling', () => checkDeforestationPrototype()],
     ['Index card restraint', () => checkIndexCardRestraint()],
     ['Lab manifest & boundaries viewer', () => checkLabManifestAndBoundaries()],
+    ['Forest-loss strata raster', () => checkForestLossAssets()],
   ];
 
   const failures = [];
