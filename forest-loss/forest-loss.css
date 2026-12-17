@@ -139,6 +139,44 @@
   display: block;
 }
 
+.fl-chart-readout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fl-readout-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
+.fl-readout-val {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.fl-chart-svg rect.fl-bar {
+  cursor: pointer;
+  transition: opacity 120ms ease;
+}
+
+.fl-chart-svg.is-hovering rect.fl-bar:not(.is-active) {
+  opacity: 0.32;
+}
+
+.fl-chart-svg rect.fl-bar:focus-visible {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 1px;
+}
+
 .fl-bars {
   display: grid;
   gap: var(--space-2);
