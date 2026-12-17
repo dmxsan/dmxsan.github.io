@@ -791,6 +791,10 @@ summary:focus-visible,
   flex-wrap: wrap;
 }
 
+.head-actions .btn-secondary {
+  height: var(--control);
+}
+
 .lab-grid {
   display: grid;
   grid-template-columns: minmax(310px, 380px) minmax(0, 1fr);
@@ -1634,6 +1638,10 @@ input[type='range'] {
   height: auto;
   min-height: var(--control);
   overflow-wrap: anywhere;
+}
+
+.inspector-actions .btn-secondary {
+  height: var(--control);
 }
 
 .code-pill {
