@@ -1,0 +1,30 @@
+{
+  "slug": "forest-loss",
+  "title": "Indonesia Forest Loss Validation (Jambi) | XLab",
+  "description": "Map-first comparison of Hansen GFC, JRC TMF, and WRI RADD forest loss (2020-2024) on a shared 2019 land-cover forest baseline across Jambi Province.",
+  "ogImageAlt": "Indonesia Forest Loss Validation interactive explorer on XLab by dmxsan.dev",
+  "breadcrumbName": "Indonesia Forest Loss Validation",
+  "shellClass": "shell shell-wide",
+  "stylesheets": [
+    "../assets/vendor/maplibre-gl.css",
+    "../assets/styles.css?v=prose-width",
+    "./forest-loss.css?v=symbology"
+  ],
+  "scripts": [
+    "../assets/vendor/maplibre-gl-csp.js",
+    "../assets/vendor/pmtiles.js",
+    "./viewer.js?v=symbology"
+  ],
+  "jsonLd": {
+    "@type": "Dataset",
+    "@id": "https://lab.dmxsan.dev/forest-loss/#experiment",
+    "name": "Indonesia Forest Loss Validation (Jambi Pilot)",
+    "description": "Multi-product forest loss agreement explorer comparing Hansen GFC, JRC TMF, and WRI RADD across Jambi Province (2020-2024) on a 2019 land-cover baseline.",
+    "url": "https://lab.dmxsan.dev/forest-loss/",
+    "spatialCoverage": "Jambi Province, Indonesia",
+    "temporalCoverage": "2020/2024",
+    "creator": { "@id": "https://dmxsan.dev/#person" },
+    "publisher": { "@id": "https://dmxsan.dev/#person" },
+    "isPartOf": { "@id": "https://lab.dmxsan.dev/#website" }
+  }
+}

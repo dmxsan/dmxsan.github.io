@@ -1,0 +1,31 @@
+{
+  "slug": "cekrutebus-jogja",
+  "title": "Yogyakarta Bus Network (CekRuteBus) | XLab",
+  "description": "Interactive WebGIS explorer for Trans Jogja and Teman Bus corridors, 370 surveyed stops, accessibility facilities, and field survey photos across Special Region of Yogyakarta.",
+  "ogImageAlt": "Yogyakarta Bus Network interactive explorer on XLab by dmxsan.dev",
+  "breadcrumbName": "Yogyakarta Bus Network (CekRuteBus)",
+  "shellClass": "shell shell-wide",
+  "stylesheets": [
+    "../assets/vendor/maplibre-gl.css",
+    "../assets/styles.css",
+    "./cekrutebus.css"
+  ],
+  "scripts": [
+    "../assets/vendor/maplibre-gl-csp.js",
+    "../assets/vendor/pmtiles.js",
+    "./viewer.js"
+  ],
+  "jsonLd": {
+    "@type": "Dataset",
+    "@id": "https://lab.dmxsan.dev/cekrutebus-jogja/#experiment",
+    "name": "Yogyakarta Bus Network (CekRuteBus) Interactive Explorer",
+    "description": "Interactive WebGIS viewer for 21 Trans Jogja and Teman Bus corridors and 370 surveyed bus stops across Special Region of Yogyakarta.",
+    "url": "https://lab.dmxsan.dev/cekrutebus-jogja/",
+    "sameAs": "https://github.com/dmxsan/jogja.cekrutebus.id-frontend",
+    "spatialCoverage": "Special Region of Yogyakarta, Indonesia",
+    "temporalCoverage": "2023",
+    "creator": { "@id": "https://dmxsan.dev/#person" },
+    "publisher": { "@id": "https://dmxsan.dev/#person" },
+    "isPartOf": { "@id": "https://lab.dmxsan.dev/#website" }
+  }
+}

@@ -1,0 +1,136 @@
+          <div class="crumb-row">
+            <a href="../" class="back-link">&larr; All experiments</a>
+            <span class="status-badge is-proto"><span class="status-dot" aria-hidden="true"></span>ONGOING EXPERIMENT</span>
+          </div>
+
+          <div class="head-row">
+            <div>
+              <h1 class="page-h1">Indonesia Forest Loss Validation</h1>
+              <p class="page-sub">
+                Where do Hansen GFC, JRC TMF, and WRI RADD agree or diverge across Jambi Province (2020 to 2024)?
+                Built on a shared 2019 land-cover natural forest baseline, separate from legal forest-estate zoning.
+              </p>
+            </div>
+          </div>
+
+          <section class="lab-frame" aria-label="Interactive Jambi forest loss agreement explorer">
+            <div class="inst-head">
+              <span class="inst-title">Jambi Multi-Product Agreement Explorer</span>
+              <span class="inst-sub" id="fl-meta">1,226,349 ha 2019 forest domain &middot; 30 m common grid</span>
+            </div>
+
+            <p class="snapshot-note" role="note">
+              <strong>Unvalidated Pixel Diagnostic</strong>
+              These figures show pixel agreement within the 2019 forest baseline. Independent reference labelling has not started.
+            </p>
+
+            <div class="map-toolbar">
+              <div class="map-toolbar-row">
+                <div class="fl-layer-bar" role="group" aria-label="Select map layer">
+                  <button type="button" class="btn-chip" data-layer="consensus" aria-pressed="true">Consensus (4 groups)</button>
+                  <button type="button" class="btn-chip" data-layer="strata" aria-pressed="false">2019 Land Cover</button>
+                  <button type="button" class="btn-chip" data-layer="radd" aria-pressed="false">WRI RADD (10m)</button>
+                  <button type="button" class="btn-chip" data-layer="hansen" aria-pressed="false">Hansen GFC (30m)</button>
+                  <button type="button" class="btn-chip" data-layer="jrc" aria-pressed="false">JRC Deforestation</button>
+                  <button type="button" class="btn-chip" data-layer="jrc_deg" aria-pressed="false">JRC Degradation</button>
+                </div>
+                <button type="button" id="reset-view-btn" class="btn-secondary">Reset view</button>
+              </div>
+              <div class="map-toolbar-row fl-toolbar-sub">
+                <div class="fl-basemap-group" role="group" aria-label="Select basemap">
+                  <span class="fl-ctrl-lbl">Basemap</span>
+                  <button type="button" class="btn-chip" data-basemap="vector" aria-pressed="true">Vector</button>
+                  <button type="button" class="btn-chip" data-basemap="satellite" aria-pressed="false">Satellite (Esri)</button>
+                </div>
+                <label class="fl-opacity-ctrl" for="overlay-opacity">
+                  <span class="fl-ctrl-lbl">Overlay</span>
+                  <input type="range" id="overlay-opacity" min="0" max="100" step="1" value="92" />
+                  <span class="fl-opacity-val" id="overlay-opacity-val">92%</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="fl-workspace">
+              <div class="map-panel">
+                <div class="map-chip-tl">
+                  Jambi Province &middot; 2020 to 2024
+                  <span>2019 land-cover forest baseline &middot; EPSG:4326</span>
+                </div>
+                <div class="map-stage">
+                  <div id="map-canvas" aria-label="Interactive Jambi forest loss agreement map"></div>
+                  <div class="map-status" id="map-status">Loading Jambi basemap and agreement layers...</div>
+                </div>
+                <details class="map-legend" open>
+                  <summary id="legend-title">Consensus (4 groups)</summary>
+                  <ul class="map-legend-list" id="legend-list"></ul>
+                </details>
+              </div>
+
+              <aside class="fl-side-col" aria-label="Supporting validation statistics">
+                <div class="fl-side-block">
+                  <h2 class="fl-side-title">Mapped loss by product (2020 to 2024)</h2>
+                  <p class="fl-side-copy">The largest estimate is 2.7 times the smallest. Each product defines tree cover and disturbance differently.</p>
+                  <div class="fl-kpi-row" id="fl-kpis"></div>
+                </div>
+
+                <div class="fl-side-block">
+                  <h3 class="fl-side-title">Annual mapped loss (ha/year)</h3>
+                  <div class="fl-chart-readout" id="fl-annual-readout" aria-live="polite">Hover a bar to inspect</div>
+                  <div id="fl-annual-chart"></div>
+                </div>
+
+                <div class="fl-side-block">
+                  <h3 class="fl-side-title">Agreement across 134,666 ha</h3>
+                  <div class="fl-bars" id="fl-agreement-bars"></div>
+                </div>
+              </aside>
+            </div>
+            <a href="#method-limits" class="limits-link">See limits ↓</a>
+          </section>
+
+          <section class="read-guide" aria-label="How to read this">
+            <h2>How to read this</h2>
+            <p>
+              Start with <strong>Consensus (4 groups)</strong> to see where all three products agree
+              (<strong>14,698 ha</strong>, mostly on eastern peatland edges) versus where radar alerts
+              or optical products act alone (<strong>49,393 ha</strong> RADD-only along western foothills).
+            </p>
+            <p>
+              Switch to <strong>2019 Land Cover</strong> to inspect the <strong>Lowland</strong>
+              (1,062,493 ha) and <strong>Peat Swamp</strong> (163,856 ha) forest strata, or isolate
+              <strong>JRC Degradation</strong> (167,453 ha) to see why JRC TMF reports lower final deforestation.
+            </p>
+          </section>
+
+          <details id="method-limits" class="disclosure">
+            <summary>Method, baseline, and limits</summary>
+            <div class="disclosure-body">
+              <p>
+                <strong>2019 Land-Cover Baseline:</strong> Intersection of MapBiomas Indonesia Collection 4
+                (2019) classes <code>3</code> (Forest Formation), <code>5</code> (Mangrove), and
+                <code>76</code> (Peat Swamp Forest), JRC TMF <code>AnnualChange_2019</code> classes
+                <code>1</code> (Undisturbed) and <code>2</code> (Degraded), and Hansen
+                <code>treecover2000 &gt;= 30%</code>. Plantations (classes <code>9</code> and
+                <code>35</code>) and non-forest are excluded. This baseline describes land cover
+                separately from KLHK legal forest-estate zoning (<em>fungsi kawasan hutan</em>).
+              </p>
+              <div class="fl-side-block">
+                <h3 class="fl-side-title">2019 forest strata</h3>
+                <div class="fl-strata-row" id="fl-strata-cards"></div>
+              </div>
+              <p>
+                <strong>Products Compared (2020 to 2024):</strong> Hansen GFC v1.13 (30 m optical),
+                EC JRC TMF v1.2025 (30 m optical deforestation and degradation), and WRI / Wageningen RADD
+                <code>asia_20261125</code> (10 m Sentinel-1 SAR confidence 2 and 3 aggregated to the 30 m grid).
+              </p>
+              <p>
+                <strong>Minimum mapping unit (MMU):</strong> The sensitivity check compares filtered
+                and unfiltered results using four or eight connected neighbors.
+                <span id="fl-mmu-note">The 0.5 ha MMU changes totals by 9.5% to 17.4%, above the 5% limit.</span>
+              </p>
+              <p>
+                Error-adjusted area estimates require blind reference interpretation across 3,909
+                stratified points, starting with a 400-point pilot.
+              </p>
+            </div>
+          </details>

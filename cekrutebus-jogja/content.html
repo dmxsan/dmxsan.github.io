@@ -1,0 +1,229 @@
+          <div class="crumb-row">
+            <a href="../" class="back-link">&larr; All experiments</a>
+            <span class="status-badge is-demo"><span class="status-dot" aria-hidden="true"></span>DEMO</span>
+          </div>
+
+          <div class="head-row">
+            <div>
+              <h1 class="page-h1">Yogyakarta Bus Network (CekRuteBus)</h1>
+              <p class="page-sub">
+                Which corridors and shelter facilities serve Special Region of Yogyakarta? Inspect 21 Trans Jogja
+                and Teman Bus routes alongside 370 surveyed stops and field photos.
+              </p>
+            </div>
+
+            <div class="head-actions">
+              <a
+                href="https://dmxsan.dev/projects/cekrutebus-jogja/"
+                class="btn-primary"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Project write-up ↗
+              </a>
+              <a
+                href="https://github.com/dmxsan/jogja.cekrutebus.id-frontend"
+                class="btn-secondary"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Frontend repo ↗
+              </a>
+              <a
+                href="https://github.com/dmxsan/cekrutebus-assets"
+                class="btn-secondary"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Stop photos ↗
+              </a>
+            </div>
+          </div>
+
+          <section class="lab-frame" aria-label="Interactive Yogyakarta bus network viewer">
+            <div class="inst-head">
+              <span class="inst-title">Transit Network Explorer</span>
+              <span class="inst-sub" id="layer-meta">21 corridors &middot; 370 stops &middot; 2023 survey</span>
+            </div>
+
+            <p class="snapshot-note" role="note">
+              <strong>2023 Snapshot</strong>
+              This map preserves the early 2023 Booster Grant field survey output and is not the latest operational schedule. Routes, stop locations, and shelter conditions may have changed.
+            </p>
+
+            <div class="map-toolbar">
+              <div class="map-toolbar-row">
+                <div class="toolbar-controls">
+                  <div class="seg-bar" role="group" aria-label="Filter by operator">
+                    <button type="button" data-operator="all" aria-pressed="true">All (21)</button>
+                    <button type="button" data-operator="Trans Jogja" aria-pressed="false">Trans Jogja (18)</button>
+                    <button type="button" data-operator="Teman Bus" aria-pressed="false">Teman Bus (3)</button>
+                  </div>
+                </div>
+
+                <button type="button" id="reset-view-btn" class="btn-secondary">Reset view</button>
+              </div>
+
+              <div class="map-toolbar-row">
+                <div class="map-search-wrap">
+                  <input
+                    type="text"
+                    id="transit-search"
+                    class="map-search-input"
+                    placeholder="Search stop or corridor"
+                    aria-label="Search bus stop or corridor"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-controls="transit-results"
+                    aria-expanded="false"
+                    enterkeyhint="search"
+                    autocomplete="off"
+                  />
+                  <ul
+                    id="transit-results"
+                    class="map-search-list"
+                    role="listbox"
+                    aria-label="Matching bus stops and corridors"
+                    tabindex="-1"
+                    hidden
+                  ></ul>
+                  <p id="transit-search-status" class="map-search-status sr-only" role="status"></p>
+                </div>
+
+                <button type="button" id="clear-selection-btn" class="btn-secondary btn-clear-sel" hidden>
+                  &times; Clear selection
+                </button>
+              </div>
+
+              <details class="corridor-disclosure" id="corridor-disclosure">
+                <summary id="corridor-summary">All corridors</summary>
+                <div class="corridor-chip-bar" id="corridor-chips" role="group" aria-label="Filter by corridor"></div>
+              </details>
+            </div>
+
+            <div class="map-panel">
+              <div class="map-stage">
+                <div id="map-canvas" aria-label="Interactive map of Trans Jogja and Teman Bus routes and stops"></div>
+                <span class="map-zoom-hint" id="map-zoom-hint" hidden>Zoom in to see individual stop names</span>
+                <span class="map-hover-tag" id="map-hover-tag" hidden></span>
+                <div class="map-status" id="map-status">Loading transit GeoJSON layers...</div>
+              </div>
+              <details class="map-legend" open>
+                <summary>Stop Typology</summary>
+                <ul class="map-legend-list">
+                  <li><span class="leg-sw-round" data-tipologi-sw="Tipologi 1"></span><span><strong>T1</strong> Permanent shelter</span></li>
+                  <li><span class="leg-sw-round" data-tipologi-sw="Tipologi 2"></span><span><strong>T2</strong> Non-permanent shelter</span></li>
+                  <li><span class="leg-sw-round" data-tipologi-sw="Tipologi 3"></span><span><strong>T3</strong> Canopied TPB</span></li>
+                  <li><span class="leg-sw-round" data-tipologi-sw="Tipologi 4"></span><span><strong>T4</strong> Portable TPB</span></li>
+                  <li><span class="leg-sw-round" data-tipologi-sw="Tipologi 5"></span><span><strong>T5</strong> Unmarked stop</span></li>
+                </ul>
+              </details>
+            </div>
+
+            <div class="lab-foot-row">
+              <div class="typology-filters" id="typology-filters" role="group" aria-label="Filter stops by shelter typology">
+                <button type="button" class="btn-chip" data-typology="all" aria-pressed="true">
+                  All (370)
+                </button>
+                <button type="button" class="btn-chip" data-typology="Tipologi 1" aria-pressed="false" title="Permanent large bus shelter">
+                  <span class="leg-sw-round" data-tipologi-sw="Tipologi 1"></span>
+                  <span>Tipologi 1</span>
+                </button>
+                <button type="button" class="btn-chip" data-typology="Tipologi 2" aria-pressed="false" title="Non-permanent large bus shelter">
+                  <span class="leg-sw-round" data-tipologi-sw="Tipologi 2"></span>
+                  <span>Tipologi 2</span>
+                </button>
+                <button type="button" class="btn-chip" data-typology="Tipologi 3" aria-pressed="false" title="Canopied boarding point (TPB)">
+                  <span class="leg-sw-round" data-tipologi-sw="Tipologi 3"></span>
+                  <span>Tipologi 3</span>
+                </button>
+                <button type="button" class="btn-chip" data-typology="Tipologi 4" aria-pressed="false" title="Portable boarding point without canopy">
+                  <span class="leg-sw-round" data-tipologi-sw="Tipologi 4"></span>
+                  <span>Tipologi 4</span>
+                </button>
+                <button type="button" class="btn-chip" data-typology="Tipologi 5" aria-pressed="false" title="Unmarked bus stop without shelter or TPB">
+                  <span class="leg-sw-round" data-tipologi-sw="Tipologi 5"></span>
+                  <span>Tipologi 5</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="map-inspector" id="transit-inspector" aria-live="polite">
+              <div class="inspector-body-grid">
+                <div class="inspector-details">
+                  <div class="inspector-head">
+                    <div>
+                      <h2 class="inspector-title" id="insp-title">Select a stop or corridor</h2>
+                      <p class="inspector-sub" id="insp-sub">Trans Jogja &amp; Teman Bus &middot; Special Region of Yogyakarta</p>
+                    </div>
+                    <span class="code-pill" id="insp-code">EPSG:4326</span>
+                  </div>
+
+                  <div class="inspector-meta" id="insp-meta">
+                    <span>Click any stop or corridor on the map, filter by corridor above, or search a stop name.</span>
+                  </div>
+
+                  <div class="facility-badges" id="insp-facilities" hidden></div>
+                  <div class="corridor-pills" id="insp-corridors" hidden></div>
+                  <div class="inspector-actions" id="insp-actions"></div>
+                </div>
+
+                <div id="insp-photo-wrap" hidden></div>
+              </div>
+            </div>
+            <a href="#method-limits" class="limits-link">See limits ↓</a>
+          </section>
+
+          <section class="read-guide" aria-label="How to read this">
+            <h2>How to read this</h2>
+            <p>
+              Use the operator toggle or corridor menu to isolate any of the <strong>21 routes</strong>,
+              or filter the <strong>370 stops</strong> by shelter typology along the bottom legend.
+            </p>
+            <p>
+              Click any stop to inspect accessibility attributes (<strong>ramp</strong>,
+              <strong>canopy</strong>, <strong>attendant</strong>, <strong>parking</strong>), nearby
+              corridors within 110 m, and field survey photos where recorded.
+            </p>
+          </section>
+
+          <section class="key-stats" aria-label="Key numbers">
+            <div class="key-stat">
+              <span class="key-stat-label">Transit Corridors</span>
+              <strong class="key-stat-value">21</strong>
+              <span class="key-stat-note">18 Trans Jogja &middot; 3 Teman Bus</span>
+            </div>
+            <div class="key-stat">
+              <span class="key-stat-label">Surveyed Bus Stops</span>
+              <strong class="key-stat-value">370</strong>
+              <span class="key-stat-note">5 shelter typologies (Tipologi 1 to 5)</span>
+            </div>
+            <div class="key-stat">
+              <span class="key-stat-label">Field Survey Photos</span>
+              <strong class="key-stat-value">71</strong>
+              <span class="key-stat-note">Matched from cekrutebus-assets</span>
+            </div>
+          </section>
+
+          <details id="method-limits" class="disclosure">
+            <summary>Method, shelter typologies, and data provenance</summary>
+            <div class="disclosure-body">
+              <p>
+                <strong>Typology classes:</strong> <em>Tipologi 1</em> (Halte besar bangunan permanen),
+                <em>Tipologi 2</em> (Halte besar bangunan non-permanen), <em>Tipologi 3</em> (TPB dengan
+                kanopi), <em>Tipologi 4</em> (TPB portabel tanpa kanopi), and <em>Tipologi 5</em>
+                (Pemberhentian bus tanpa halte/TPB).
+              </p>
+              <p>
+                <strong>Data provenance:</strong> Route geometries come from OpenStreetMap transit
+                relations compiled during the 2023 CekRuteBus project (<code>rute_all.geojson</code>),
+                and stop attributes come from field inventory surveys (<code>halte_web_gis.geojson</code>)
+                paired with stop photos hosted in <code>dmxsan/cekrutebus-assets</code>.
+              </p>
+              <p>
+                <strong>Static edition note:</strong> Originally built with a PostGIS and Node API
+                backend; this XLab edition renders the archived GeoJSON snapshots directly in the
+                browser via MapLibre GL JS.
+              </p>
+            </div>
+          </details>

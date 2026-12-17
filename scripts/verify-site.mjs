@@ -906,7 +906,13 @@ async function checkForestLossAssets() {
 
 async function main() {
   const allFiles = await walkFiles(ROOT_DIR);
-  const htmlFiles = allFiles.filter((f) => path.extname(f) === '.html');
+  // Page-level audits run on real pages only. Partial shell files (partials/*.html)
+  // and per-page body fragments (*/content.html) are still scanned for UTF-8,
+  // em-dash, and hex-token discipline via allFiles, but are not standalone pages.
+  const htmlFiles = allFiles.filter((f) => {
+    const base = path.basename(f);
+    return path.extname(f) === '.html' && (base === 'index.html' || base === '404.html');
+  });
 
   const checks = [
     ['Repo & Pages hygiene', () => checkRepoHygiene(allFiles)],
