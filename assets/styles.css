@@ -867,12 +867,12 @@ summary:focus-visible,
 }
 
 .read-guide p,
-.disclosure-body > p {
+.disclosure-body > p,
+.disclosure-body > p.panel-hint {
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
-  max-width: var(--reading-width);
 }
 
 .disclosure-body > p {

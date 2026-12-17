@@ -180,7 +180,8 @@
 }
 
 .disclosure-body .fl-side-block {
-  max-width: var(--reading-width);
+  padding-bottom: 0;
+  border-bottom: 0;
   font-size: 13px;
 }
 
