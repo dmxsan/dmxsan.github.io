@@ -12,15 +12,24 @@
   const DEFAULT_CENTER = [102.82, -1.75];
   const DEFAULT_ZOOM = 7.4;
 
+  const COLORS = {
+    unanimous: 'rgb(211, 66, 78)',
+    majority: 'rgb(230, 128, 53)',
+    single: 'rgb(171, 150, 96)',
+    radd: 'rgb(153, 108, 203)',
+    hansen: 'rgb(40, 139, 124)',
+    jrc: 'rgb(66, 127, 175)',
+  };
+
   const LAYERS = {
     consensus: {
       title: 'Consensus (4 groups)',
-      file: './data/consensus.png',
+      file: './data/consensus.png?v=symbology',
       legend: [
-        { color: 'rgb(72, 212, 138)', label: 'Unanimous 3-of-3 (14,698 ha)' },
-        { color: 'rgb(217, 95, 110)', label: '2-of-3 Majority (42,382 ha)' },
-        { color: 'rgb(224, 148, 72)', label: 'Single-product only (77,586 ha)' },
-        { color: 'rgb(76, 132, 168)', label: 'JRC degradation-only (112,113 ha)' },
+        { color: COLORS.unanimous, label: 'Unanimous 3-of-3 (14,698 ha)' },
+        { color: COLORS.majority, label: '2-of-3 Majority (42,382 ha)' },
+        { color: COLORS.single, label: 'Single-product only (77,586 ha)' },
+        { color: COLORS.jrc, label: 'JRC degradation-only (112,113 ha)' },
       ],
     },
     strata: {
@@ -33,30 +42,30 @@
     },
     radd: {
       title: 'WRI RADD (10m Sentinel-1)',
-      file: './data/radd.png',
+      file: './data/radd.png?v=symbology',
       legend: [
-        { color: 'rgb(224, 107, 116)', label: 'RADD alerts 2020-2024 (92,766 ha)' },
+        { color: COLORS.radd, label: 'RADD alerts 2020-2024 (92,766 ha)' },
       ],
     },
     hansen: {
       title: 'Hansen GFC (30m Landsat)',
-      file: './data/hansen.png',
+      file: './data/hansen.png?v=symbology',
       legend: [
-        { color: 'rgb(224, 169, 79)', label: 'Hansen loss 2020-2024 (79,317 ha)' },
+        { color: COLORS.hansen, label: 'Hansen loss 2020-2024 (79,317 ha)' },
       ],
     },
     jrc: {
       title: 'JRC TMF Deforestation',
-      file: './data/jrc.png',
+      file: './data/jrc.png?v=symbology',
       legend: [
-        { color: 'rgb(93, 169, 233)', label: 'JRC deforestation 2020-2024 (34,362 ha)' },
+        { color: COLORS.jrc, label: 'JRC deforestation 2020-2024 (34,362 ha)' },
       ],
     },
     jrc_deg: {
       title: 'JRC TMF Degradation',
-      file: './data/jrc_deg.png',
+      file: './data/jrc_deg.png?v=symbology',
       legend: [
-        { color: 'rgb(76, 132, 168)', label: 'JRC degradation 2020-2024 (167,453 ha)' },
+        { color: COLORS.jrc, label: 'JRC degradation 2020-2024 (167,453 ha)' },
       ],
     },
   };
@@ -73,6 +82,7 @@
 
   const kpiWrap = document.getElementById('fl-kpis');
   const annualChartWrap = document.getElementById('fl-annual-chart');
+  const annualReadoutEl = document.getElementById('fl-annual-readout');
   const agreementBarsWrap = document.getElementById('fl-agreement-bars');
   const strataCardsWrap = document.getElementById('fl-strata-cards');
   const mmuNoteEl = document.getElementById('fl-mmu-note');
@@ -345,6 +355,23 @@
     }
   }
 
+  function setReadout(el, color, label, valueText, fallbackText) {
+    if (!el) return;
+    if (!label) {
+      el.textContent = fallbackText;
+      return;
+    }
+    const swatch = document.createElement('span');
+    swatch.className = 'fl-readout-swatch';
+    swatch.style.background = color;
+    const lbl = document.createElement('span');
+    lbl.textContent = `${label}:`;
+    const val = document.createElement('span');
+    val.className = 'fl-readout-val';
+    val.textContent = valueText;
+    el.replaceChildren(swatch, lbl, val);
+  }
+
   function renderAnnualChart(rows) {
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
@@ -379,25 +406,44 @@
       svg.appendChild(lbl);
     });
 
+    const clearHover = () => {
+      svg.classList.remove('is-hovering');
+      svg.querySelectorAll('rect.is-active').forEach((el) => el.classList.remove('is-active'));
+      setReadout(annualReadoutEl, null, null, null, 'Hover a bar to inspect');
+    };
+
     const groupWidth = (width - 36) / rows.length;
     const step = groupWidth * 0.22;
     const barWidth = step * 0.84;
     rows.forEach((row, idx) => {
       const center = 32 + (idx + 0.5) * groupWidth;
       const bars = [
-        { v: row.wri_radd_ha, c: 'var(--nir)', x: 0 },
-        { v: row.hansen_gfc_ha, c: 'var(--amber)', x: 1 },
-        { v: row.jrc_tmf_ha, c: 'var(--sar)', x: 2 },
+        { name: 'WRI RADD', v: row.wri_radd_ha, c: COLORS.radd, x: 0 },
+        { name: 'Hansen GFC', v: row.hansen_gfc_ha, c: COLORS.hansen, x: 1 },
+        { name: 'JRC TMF mapped loss', v: row.jrc_tmf_ha, c: COLORS.jrc, x: 2 },
       ];
       bars.forEach((b) => {
         const h = (b.v / maxVal) * chartH;
         const r = document.createElementNS(svgNS, 'rect');
+        r.setAttribute('class', 'fl-bar');
         r.setAttribute('x', String(center + (b.x - 1) * step - barWidth / 2));
         r.setAttribute('y', (baseY - h).toFixed(1));
         r.setAttribute('width', String(barWidth));
         r.setAttribute('height', h.toFixed(1));
         r.setAttribute('rx', '1.5');
         r.setAttribute('fill', b.c);
+        r.setAttribute('tabindex', '0');
+        r.setAttribute('role', 'button');
+        r.setAttribute('aria-label', `${row.year} ${b.name}: ${fmtHa(b.v)}`);
+        const activate = () => {
+          svg.classList.add('is-hovering');
+          svg.querySelectorAll('rect.is-active').forEach((el) => el.classList.remove('is-active'));
+          r.classList.add('is-active');
+          setReadout(annualReadoutEl, b.c, `${row.year} ${b.name}`, fmtHa(b.v), 'Hover a bar to inspect');
+        };
+        r.addEventListener('pointerenter', activate);
+        r.addEventListener('focus', activate);
+        r.addEventListener('blur', clearHover);
         svg.appendChild(r);
       });
       const yr = document.createElementNS(svgNS, 'text');
@@ -411,6 +457,8 @@
       svg.appendChild(yr);
     });
 
+    svg.addEventListener('pointerleave', clearHover);
+    clearHover();
     annualChartWrap.replaceChildren(svg);
   }
 
@@ -418,9 +466,9 @@
     if (!summary) return;
     const single = summary.single_product_loss || {};
     const kpis = [
-      { lbl: 'WRI RADD', val: fmtHa((single.wri_radd && single.wri_radd.area_ha) || 0), color: 'var(--nir)' },
-      { lbl: 'Hansen GFC', val: fmtHa((single.hansen_gfc && single.hansen_gfc.area_ha) || 0), color: 'var(--amber)' },
-      { lbl: 'JRC TMF', val: fmtHa((single.jrc_tmf && single.jrc_tmf.area_ha) || 0), color: 'var(--sar)' },
+      { lbl: 'WRI RADD', val: fmtHa((single.wri_radd && single.wri_radd.area_ha) || 0), color: COLORS.radd },
+      { lbl: 'Hansen GFC', val: fmtHa((single.hansen_gfc && single.hansen_gfc.area_ha) || 0), color: COLORS.hansen },
+      { lbl: 'JRC TMF', val: fmtHa((single.jrc_tmf && single.jrc_tmf.area_ha) || 0), color: COLORS.jrc },
     ];
     if (kpiWrap) {
       kpiWrap.replaceChildren(
@@ -450,15 +498,6 @@
         .filter((c) => c.code >= 1 && c.code <= 7)
         .sort((a, b) => b.area_ha - a.area_ha);
       const maxHa = lossClasses.length ? lossClasses[0].area_ha : 1;
-      const barColors = {
-        radar_only: 'rgb(224, 107, 116)',
-        hansen_radar: 'rgb(217, 95, 110)',
-        hansen_only: 'rgb(224, 169, 79)',
-        unanimous_loss: 'rgb(72, 212, 138)',
-        optical_only: 'rgb(156, 169, 155)',
-        jrc_only: 'rgb(93, 169, 233)',
-        jrc_radar: 'rgb(156, 138, 230)',
-      };
       agreementBarsWrap.replaceChildren(
         ...lossClasses.map((c) => {
           const row = document.createElement('div');
@@ -469,9 +508,10 @@
           const track = document.createElement('div');
           track.className = 'fl-bar-track';
           const fill = document.createElement('div');
+          // Codes 1, 2–4 and 5–7 represent three, two and one product respectively.
+          fill.style.backgroundColor = c.code === 1 ? COLORS.unanimous : c.code <= 4 ? COLORS.majority : COLORS.single;
           fill.className = 'fl-bar-fill';
           fill.style.width = `${((c.area_ha / maxHa) * 100).toFixed(1)}%`;
-          fill.style.background = barColors[c.name] || 'var(--muted)';
           track.appendChild(fill);
           const val = document.createElement('span');
           val.className = 'fl-bar-val';
