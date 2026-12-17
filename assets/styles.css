@@ -617,7 +617,7 @@ summary:focus-visible,
 
 .proj-plate {
   display: block;
-  background: var(--ndvi-soft);
+  background: var(--plate-2);
   border-right: 1px solid var(--line);
   min-height: 176px;
   overflow: hidden;
@@ -627,7 +627,9 @@ summary:focus-visible,
 .proj-list:has(.proj-item:nth-child(2)) .proj-plate {
   border-right: 0;
   border-bottom: 1px solid var(--line);
-  height: var(--preview-height, 168px);
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
   min-height: 0;
 }
 
@@ -1784,10 +1786,11 @@ input[type='range'] {
   }
 
   .proj-plate {
-    --preview-height: 152px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
-    height: var(--preview-height);
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
     min-height: 0;
   }
 }
