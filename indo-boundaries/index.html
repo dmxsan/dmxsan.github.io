@@ -147,13 +147,13 @@
         } catch {}
       })();
     </script>
-    <link rel="stylesheet" href="../assets/styles.css" />
     <link rel="stylesheet" href="../assets/vendor/maplibre-gl.css" />
+    <link rel="stylesheet" href="../assets/styles.css" />
   </head>
   <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
-    <div class="shell">
+    <div class="shell shell-wide">
       <div class="site-frame">
     <header class="topbar">
       <div class="brand-lockup">
@@ -285,11 +285,16 @@
           <div class="map-toolbar-row">
             <div class="map-search-wrap">
               <input
-                type="search"
+                type="text"
                 id="region-search"
                 class="map-search-input"
-                placeholder="Jump to province, district, subdistrict, village, or code..."
+                placeholder="Search region or Kemendagri code"
                 aria-label="Jump to province, district, subdistrict, village, or Kemendagri code"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls="region-results"
+                aria-expanded="false"
+                enterkeyhint="search"
                 autocomplete="off"
               />
               <ul
@@ -297,8 +302,10 @@
                 class="map-search-list"
                 role="listbox"
                 aria-label="Matching administrative regions"
+                tabindex="-1"
                 hidden
               ></ul>
+              <p id="region-search-status" class="map-search-status sr-only" role="status"></p>
             </div>
 
             <button type="button" id="clear-selection-btn" class="btn-secondary btn-clear-sel" hidden>&times; Clear selection</button>
@@ -336,6 +343,7 @@
           <div class="inspector-actions" id="insp-actions"></div>
           <p class="copy-status" id="copy-status" role="status" aria-live="polite" hidden></p>
         </div>
+        <a href="#method-limits" class="limits-link">See limits ↓</a>
       </section>
 
       <section class="read-guide" aria-label="How to read this">
@@ -422,6 +430,7 @@
     </div>
 
     <script src="../assets/theme.js" defer></script>
+    <script src="../assets/experiment.js" defer></script>
     <script src="../assets/vendor/maplibre-gl-csp.js"></script>
     <script src="../assets/vendor/pmtiles.js"></script>
     <script src="./viewer.js"></script>

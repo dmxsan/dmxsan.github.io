@@ -1,4 +1,12 @@
 (() => {
+  const updates = document.querySelector('.updates-panel');
+  const stacked = window.matchMedia('(max-width: 820px)');
+  const syncUpdates = () => {
+    updates.open = !stacked.matches;
+  };
+  stacked.addEventListener('change', syncUpdates);
+  syncUpdates();
+
   const items = [...document.querySelectorAll('.proj-item')];
   if (items.length <= 1) return;
   document.getElementById('proj-list').classList.add('is-multi');

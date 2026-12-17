@@ -144,14 +144,14 @@
         } catch {}
       })();
     </script>
-    <link rel="stylesheet" href="../assets/styles.css" />
     <link rel="stylesheet" href="../assets/vendor/maplibre-gl.css" />
+    <link rel="stylesheet" href="../assets/styles.css" />
     <link rel="stylesheet" href="./forest-loss.css" />
   </head>
   <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
-    <div class="shell">
+    <div class="shell shell-wide">
       <div class="site-frame">
         <header class="topbar">
           <div class="brand-lockup">
@@ -250,7 +250,7 @@
 
             <p class="snapshot-note" role="note">
               <strong>Unvalidated Pixel Diagnostic</strong>
-              Figures show raw pixel-level agreement inside the 2019 land-cover forest baseline. Blind 3,909-point stratified reference labelling (400-point pilot first) has not started yet.
+              These figures show pixel agreement within the 2019 forest baseline. Independent reference labelling has not started.
             </p>
 
             <div class="map-toolbar">
@@ -273,58 +273,47 @@
                 </div>
                 <label class="fl-opacity-ctrl" for="overlay-opacity">
                   <span class="fl-ctrl-lbl">Overlay</span>
-                  <input type="range" id="overlay-opacity" min="0" max="100" step="5" value="92" />
+                  <input type="range" id="overlay-opacity" min="0" max="100" step="1" value="92" />
                   <span class="fl-opacity-val" id="overlay-opacity-val">92%</span>
                 </label>
               </div>
             </div>
 
             <div class="fl-workspace">
-              <div class="fl-map-col">
+              <div class="map-panel">
+                <div class="map-chip-tl">
+                  Jambi Province &middot; 2020 to 2024
+                  <span>2019 land-cover forest baseline &middot; EPSG:4326</span>
+                </div>
                 <div class="map-stage">
                   <div id="map-canvas" aria-label="Interactive Jambi forest loss agreement map"></div>
-                  <div class="map-chip-tl">
-                    Jambi Province &middot; 2020 to 2024
-                    <span>2019 land-cover forest baseline &middot; EPSG:4326</span>
-                  </div>
-                  <details class="map-legend" open>
-                    <summary id="legend-title">Consensus (4 groups)</summary>
-                    <ul class="map-legend-list" id="legend-list"></ul>
-                  </details>
                   <div class="map-status" id="map-status">Loading Jambi basemap and agreement layers...</div>
                 </div>
+                <details class="map-legend" open>
+                  <summary id="legend-title">Consensus (4 groups)</summary>
+                  <ul class="map-legend-list" id="legend-list"></ul>
+                </details>
               </div>
 
               <aside class="fl-side-col" aria-label="Supporting validation statistics">
                 <div class="fl-side-block">
-                  <span class="fl-kicker">Purpose &amp; Baseline</span>
-                  <h2 class="fl-side-title">Land Cover, Not Legal Estate</h2>
-                  <p class="fl-side-copy">
-                    Global products show a 2.7x gap across Jambi because each defines tree cover and disturbance differently. The baseline intersects 2019 MapBiomas natural forest and peat swamp forest with JRC TMF and Hansen (&gt;= 30%), excluding oil palm and pulpwood plantations rather than using KLHK <em>fungsi kawasan hutan</em>.
-                  </p>
-                </div>
-
-                <div class="fl-side-block">
+                  <h2 class="fl-side-title">Mapped loss by product (2020 to 2024)</h2>
+                  <p class="fl-side-copy">The largest estimate is 2.7 times the smallest. Each product defines tree cover and disturbance differently.</p>
                   <div class="fl-kpi-row" id="fl-kpis"></div>
                 </div>
 
                 <div class="fl-side-block">
-                  <h3 class="fl-side-title">Annual Mapped Loss (ha / year)</h3>
+                  <h3 class="fl-side-title">Annual mapped loss (ha/year)</h3>
                   <div id="fl-annual-chart"></div>
                 </div>
 
                 <div class="fl-side-block">
-                  <h3 class="fl-side-title">Agreement Breakdown (134,666 ha Union)</h3>
+                  <h3 class="fl-side-title">Agreement across 134,666 ha</h3>
                   <div class="fl-bars" id="fl-agreement-bars"></div>
-                </div>
-
-                <div class="fl-side-block">
-                  <h3 class="fl-side-title">2019 Strata &amp; 0.5 ha MMU Gate</h3>
-                  <div class="fl-strata-row" id="fl-strata-cards"></div>
-                  <p class="fl-side-copy" id="fl-mmu-note"></p>
                 </div>
               </aside>
             </div>
+            <a href="#method-limits" class="limits-link">See limits ↓</a>
           </section>
 
           <section class="read-guide" aria-label="How to read this">
@@ -341,8 +330,8 @@
             </p>
           </section>
 
-          <details class="disclosure">
-            <summary>Method, land-cover baseline, and provenance</summary>
+          <details id="method-limits" class="disclosure">
+            <summary>Method, baseline, and limits</summary>
             <div class="disclosure-body">
               <p>
                 <strong>2019 Land-Cover Baseline:</strong> Intersection of MapBiomas Indonesia Collection 4
@@ -350,18 +339,26 @@
                 <code>76</code> (Peat Swamp Forest), JRC TMF <code>AnnualChange_2019</code> classes
                 <code>1</code> (Undisturbed) and <code>2</code> (Degraded), and Hansen
                 <code>treecover2000 &gt;= 30%</code>. Plantations (classes <code>9</code> and
-                <code>35</code>) and non-forest are excluded.
+                <code>35</code>) and non-forest are excluded. This baseline describes land cover
+                separately from KLHK legal forest-estate zoning (<em>fungsi kawasan hutan</em>).
               </p>
+              <div class="fl-side-block">
+                <h3 class="fl-side-title">2019 forest strata</h3>
+                <div class="fl-strata-row" id="fl-strata-cards"></div>
+              </div>
               <p>
                 <strong>Products Compared (2020 to 2024):</strong> Hansen GFC v1.13 (30 m optical),
                 EC JRC TMF v1.2025 (30 m optical deforestation and degradation), and WRI / Wageningen RADD
                 <code>asia_20261125</code> (10 m Sentinel-1 SAR confidence 2 and 3 aggregated to the 30 m grid).
               </p>
               <p>
-                <strong>Why Reference Sampling Follows:</strong> Four-way 0.5 ha minimum mapping unit
-                sensitivity (4- vs 8-connectivity, filtered vs unfiltered) shifts mapped totals by
-                9.5% to 17.4%, exceeding the 5% gate. Error-adjusted area estimates require blind
-                reference interpretation across 3,909 stratified points.
+                <strong>Minimum mapping unit (MMU):</strong> The sensitivity check compares filtered
+                and unfiltered results using four or eight connected neighbors.
+                <span id="fl-mmu-note">The 0.5 ha MMU changes totals by 9.5% to 17.4%, above the 5% limit.</span>
+              </p>
+              <p>
+                Error-adjusted area estimates require blind reference interpretation across 3,909
+                stratified points, starting with a 400-point pilot.
               </p>
             </div>
           </details>
@@ -378,6 +375,7 @@
     </div>
 
     <script src="../assets/theme.js" defer></script>
+    <script src="../assets/experiment.js" defer></script>
     <script src="../assets/vendor/maplibre-gl-csp.js"></script>
     <script src="../assets/vendor/pmtiles.js"></script>
     <script src="./viewer.js"></script>

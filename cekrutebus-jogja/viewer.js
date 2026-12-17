@@ -38,9 +38,12 @@
   const layerMetaEl = document.getElementById('layer-meta');
   const operatorButtons = [...document.querySelectorAll('[data-operator]')];
   const corridorChipsEl = document.getElementById('corridor-chips');
+  const corridorDisclosure = document.getElementById('corridor-disclosure');
+  const corridorSummary = document.getElementById('corridor-summary');
   const resetViewBtn = document.getElementById('reset-view-btn');
   const searchInput = document.getElementById('transit-search');
   const searchList = document.getElementById('transit-results');
+  const searchStatus = document.getElementById('transit-search-status');
   const clearSelBtn = document.getElementById('clear-selection-btn');
   const mapCanvasEl = document.getElementById('map-canvas');
   const mapZoomHint = document.getElementById('map-zoom-hint');
@@ -749,6 +752,7 @@
   function syncCorridorChips() {
     if (!corridorChipsEl) return;
     const active = state.corridorFilter || state.selectedCorridorName || '';
+    corridorSummary.textContent = active ? `Corridor · ${active}` : 'All corridors';
     corridorChipsEl.querySelectorAll('[data-corridor]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.corridor === active));
     });
@@ -774,7 +778,6 @@
       btn.className = 'btn-chip';
       btn.dataset.corridor = name;
       btn.title = `${name} (${f.properties.operator || getOperatorGroup(name)})`;
-      btn.setAttribute('aria-pressed', String(name === (state.corridorFilter || state.selectedCorridorName)));
 
       const sw = document.createElement('span');
       sw.className = 'corridor-line-sw';
@@ -803,6 +806,7 @@
 
       corridorChipsEl.appendChild(btn);
     });
+    syncCorridorChips();
   }
 
   function clearInspectorDetails() {
@@ -1082,7 +1086,7 @@
     typologyButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.typology === 'all')));
     populateCorridorChips();
     searchInput.value = '';
-    searchList.hidden = true;
+    closeSearchResults();
 
     renderDefaultInspector();
     updateMetaHeader();
@@ -1091,19 +1095,24 @@
     if (state.map) state.map.flyTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM });
   }
 
-  function renderSearchResults(query) {
-    const q = query.trim().toLowerCase();
+  function closeSearchResults() {
+    searchInput.setAttribute('aria-expanded', 'false');
+    searchInput.removeAttribute('aria-activedescendant');
+    searchList.hidden = true;
     searchList.replaceChildren();
     state.searchMatches = [];
     state.searchIndex = -1;
+    searchStatus.classList.add('sr-only');
+    searchStatus.textContent = '';
+  }
 
-    if (!q) {
-      searchList.hidden = true;
-      return;
-    }
+  function renderSearchResults(query) {
+    closeSearchResults();
+    const q = query.trim().toLowerCase();
+    if (!q || !state.routesData || !state.stopsData) return;
 
-    const routes = state.routesData ? state.routesData.features : [];
-    const stops = state.stopsData ? state.stopsData.features : [];
+    const routes = state.routesData.features;
+    const stops = state.stopsData.features;
 
     const routeHits = routes
       .filter((f) => String(f.properties.name || '').toLowerCase().includes(q))
@@ -1119,14 +1128,18 @@
     state.searchMatches = hits;
 
     if (hits.length === 0) {
-      searchList.hidden = true;
+      searchStatus.classList.remove('sr-only');
+      searchStatus.textContent = 'No matching bus stops or corridors.';
       return;
     }
 
     hits.forEach((item, idx) => {
       const li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.tabIndex = -1;
+      btn.id = `transit-option-${idx}`;
       btn.className = 'map-search-opt';
       btn.setAttribute('role', 'option');
       btn.setAttribute('aria-selected', 'false');
@@ -1144,13 +1157,15 @@
       searchList.appendChild(li);
     });
     searchList.hidden = false;
+    searchInput.setAttribute('aria-expanded', 'true');
+    searchStatus.textContent = hits.length === 1 ? '1 result shown.' : `${hits.length} results shown.`;
   }
 
   function chooseSearchItem(idx) {
     const item = state.searchMatches[idx];
     if (!item) return;
     searchInput.value = item.label;
-    searchList.hidden = true;
+    closeSearchResults();
     if (item.kind === 'corridor') {
       selectCorridor(item.feature, true);
     } else {
@@ -1172,7 +1187,7 @@
       state.routesData = await routesRes.json();
       state.stopsData = await stopsRes.json();
     } catch {
-      mapStatus.textContent = 'Failed to load transit GeoJSON layers.';
+      mapStatus.textContent = 'Could not load transit data. Refresh the page to retry.';
       return;
     }
 
@@ -1333,33 +1348,51 @@
   resetViewBtn.addEventListener('click', resetAll);
   clearSelBtn.addEventListener('click', resetAll);
 
+  const compactCorridors = window.matchMedia('(max-width: 680px)');
+  function syncCorridorDisclosure() {
+    corridorDisclosure.open = !compactCorridors.matches;
+  }
+  syncCorridorDisclosure();
+  compactCorridors.addEventListener('change', syncCorridorDisclosure);
+
   searchInput.addEventListener('input', () => renderSearchResults(searchInput.value));
+  searchInput.addEventListener('blur', (ev) => {
+    if (ev.relatedTarget && !searchList.contains(ev.relatedTarget)) closeSearchResults();
+  });
+  searchList.addEventListener('mousedown', (ev) => {
+    if (ev.target.closest('.map-search-opt')) ev.preventDefault();
+  });
   searchInput.addEventListener('keydown', (ev) => {
-    if (searchList.hidden || state.searchMatches.length === 0) return;
+    if (ev.key === 'Escape' && (!searchList.hidden || searchStatus.textContent)) {
+      ev.preventDefault();
+      closeSearchResults();
+      return;
+    }
+    const count = state.searchMatches.length;
+    if (count === 0) return;
     if (ev.key === 'ArrowDown') {
       ev.preventDefault();
-      state.searchIndex = (state.searchIndex + 1) % state.searchMatches.length;
+      state.searchIndex = (state.searchIndex + 1) % count;
     } else if (ev.key === 'ArrowUp') {
       ev.preventDefault();
-      state.searchIndex = (state.searchIndex - 1 + state.searchMatches.length) % state.searchMatches.length;
+      state.searchIndex = state.searchIndex <= 0 ? count - 1 : state.searchIndex - 1;
     } else if (ev.key === 'Enter' && state.searchIndex >= 0) {
       ev.preventDefault();
       chooseSearchItem(state.searchIndex);
       return;
-    } else if (ev.key === 'Escape') {
-      searchList.hidden = true;
-      return;
     } else {
       return;
     }
-    const opts = [...searchList.querySelectorAll('.map-search-opt')];
+    const opts = searchList.querySelectorAll('.map-search-opt');
     opts.forEach((el, i) => el.setAttribute('aria-selected', String(i === state.searchIndex)));
-    if (opts[state.searchIndex]) opts[state.searchIndex].scrollIntoView({ block: 'nearest' });
+    const active = opts[state.searchIndex];
+    searchInput.setAttribute('aria-activedescendant', active.id);
+    active.scrollIntoView({ block: 'nearest' });
   });
 
   document.addEventListener('click', (ev) => {
     if (!ev.target.closest('.map-search-wrap')) {
-      searchList.hidden = true;
+      closeSearchResults();
     }
   });
 

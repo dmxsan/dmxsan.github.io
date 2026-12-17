@@ -257,8 +257,9 @@
     const colMuted = cs.getPropertyValue('--muted').trim();
     const colInk = cs.getPropertyValue('--ink').trim();
 
-    const W = 420;
+    const W = curveSvg.clientWidth || 420;
     const H = 170;
+    curveSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     const padL = 32;
     const padR = 12;
     const padT = 12;
@@ -309,7 +310,7 @@
     yTicks.forEach((v) => {
       const y = yOf(v).toFixed(1);
       grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${colLine}" stroke-width="1"/>`;
-      grid += `<text x="${padL - 5}" y="${+y + 3}" text-anchor="end" fill="${colMuted}" font-family="monospace" font-size="9">${v.toFixed(1)}</text>`;
+      grid += `<text x="${padL - 5}" y="${+y + 3}" text-anchor="end" fill="${colMuted}" font-family="monospace" font-size="11">${v}</text>`;
     });
 
     const lrShiftX = xOf(17).toFixed(1);
@@ -322,10 +323,10 @@
       <polyline fill="none" stroke="${colB}" stroke-width="2" points="${ptsB}"/>
       <circle cx="${cx.toFixed(1)}" cy="${cyA.toFixed(1)}" r="3.5" fill="${colA}"/>
       <circle cx="${cx.toFixed(1)}" cy="${cyB.toFixed(1)}" r="3.5" fill="${colB}"/>
-      <text x="${padL}" y="${H - 6}" fill="${colMuted}" font-family="monospace" font-size="9">Ep 1</text>
-      <text x="${lrShiftX}" y="${H - 6}" text-anchor="middle" fill="${colMuted}" font-family="monospace" font-size="9">Ep 17</text>
-      <text x="${xOf(34).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="${colMuted}" font-family="monospace" font-size="9">Ep 34</text>
-      <text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="${colMuted}" font-family="monospace" font-size="9">Ep 44</text>
+      <text x="${padL}" y="${H - 6}" fill="${colMuted}" font-family="monospace" font-size="11">Ep 1</text>
+      <text x="${lrShiftX}" y="${H - 6}" text-anchor="middle" fill="${colMuted}" font-family="monospace" font-size="11">Ep 17</text>
+      ${W >= 320 ? `<text x="${xOf(34).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="${colMuted}" font-family="monospace" font-size="11">Ep 34</text>` : ''}
+      <text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="${colMuted}" font-family="monospace" font-size="11">Ep 44</text>
     `;
 
     epLabel.textContent = `Epoch ${cur.ep} / 44`;
@@ -363,8 +364,8 @@
   function scrubCurveFromPointer(ev) {
     const rect = curveSvg.getBoundingClientRect();
     if (!rect.width) return;
-    const padL = (32 / 420) * rect.width;
-    const padR = (12 / 420) * rect.width;
+    const padL = 32;
+    const padR = 12;
     const span = rect.width - padL - padR;
     const rel = Math.max(0, Math.min(1, (ev.clientX - rect.left - padL) / span));
     activeEpoch = Math.max(1, Math.min(44, Math.round(rel * 43) + 1));
@@ -555,13 +556,7 @@
     renderCurve();
   });
 
-  const limitsLink = document.querySelector('a[href="#method-limits"]');
-  const methodLimits = document.getElementById('method-limits');
-  if (limitsLink && methodLimits && 'open' in methodLimits) {
-    limitsLink.addEventListener('click', () => {
-      methodLimits.open = true;
-    });
-  }
+  new ResizeObserver(renderCurve).observe(curveSvg);
 
   renderTile();
   renderCurve();
