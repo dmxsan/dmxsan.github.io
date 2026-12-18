@@ -1,0 +1,32 @@
+{
+  "slug": "indo-boundaries",
+  "title": "Indonesia Administrative Boundaries | XLab",
+  "description": "Interactive vector map viewer for official BIG June 2026 Indonesian administrative boundaries across 38 provinces, 514 districts, 7,432 subdistricts, and 83,536 villages.",
+  "ogImageAlt": "Indonesia Administrative Boundaries interactive viewer on XLab by dmxsan.dev",
+  "breadcrumbName": "Indonesia Administrative Boundaries",
+  "shellClass": "shell shell-wide",
+  "stylesheets": [
+    "../assets/vendor/maplibre-gl.css",
+    "../assets/styles.css"
+  ],
+  "scripts": [
+    "../assets/vendor/maplibre-gl-csp.js",
+    "../assets/vendor/pmtiles.js",
+    "./viewer.js"
+  ],
+  "jsonLd": {
+    "@type": "Dataset",
+    "@id": "https://lab.dmxsan.dev/indo-boundaries/#experiment",
+    "name": "Indonesia Administrative Boundaries Interactive Viewer",
+    "description": "Interactive vector map explorer for BIG June 2026 Indonesian provinces (38) and kabupaten/kota (514) with Kemendagri codes and direct GeoJSON links.",
+    "url": "https://lab.dmxsan.dev/indo-boundaries/",
+    "sameAs": "https://github.com/dmxsan/indonesia-admin-boundaries",
+    "version": "v2026.06",
+    "spatialCoverage": "Indonesia (38 Provinces, 514 Kabupaten/Kota)",
+    "temporalCoverage": "2026-06",
+    "license": "https://github.com/dmxsan/indonesia-admin-boundaries/blob/main/LICENSE",
+    "creator": { "@id": "https://dmxsan.dev/#person" },
+    "publisher": { "@id": "https://dmxsan.dev/#person" },
+    "isPartOf": { "@id": "https://lab.dmxsan.dev/#website" }
+  }
+}

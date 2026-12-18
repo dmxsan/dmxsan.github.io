@@ -1,0 +1,186 @@
+      <div class="crumb-row">
+        <a href="../" class="back-link">← All experiments</a>
+        <span class="status-badge is-demo"><span class="status-dot" aria-hidden="true"></span>DEMO</span>
+      </div>
+
+      <div class="head-row">
+        <div>
+          <h1 class="page-h1">Indonesia Administrative Boundaries</h1>
+          <p class="page-sub">
+            Which Indonesian administrative boundary and Kemendagri code match your area of interest?
+            Click any province, district, subdistrict, or village to inspect codes and download
+            GeoJSON files.
+          </p>
+        </div>
+
+        <div class="head-actions">
+          <a
+            href="https://dmxsan.dev/projects/indonesia-admin-boundaries/"
+            class="btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Project write-up ↗
+          </a>
+          <a
+            href="https://github.com/dmxsan/indonesia-admin-boundaries/releases/tag/v2026.06"
+            class="btn-secondary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Release v2026.06 ↗
+          </a>
+        </div>
+      </div>
+
+      <section class="lab-frame" aria-label="Interactive boundary viewer">
+        <div class="inst-head">
+          <span class="inst-title">Boundary Explorer</span>
+          <span class="inst-sub" id="layer-meta">38 provinces · BIG 2026-06</span>
+        </div>
+
+        <div class="map-toolbar">
+          <div class="map-toolbar-row">
+            <div class="seg-bar" role="group" aria-label="Boundary level">
+              <button type="button" data-layer="provinces" aria-pressed="true">Provinces</button>
+              <button type="button" data-layer="districts" aria-pressed="false">Districts</button>
+              <button type="button" data-layer="subdistricts" aria-pressed="false">Subdistricts</button>
+              <button type="button" data-layer="villages" aria-pressed="false">Villages</button>
+            </div>
+
+            <button type="button" id="reset-view-btn" class="btn-secondary">Reset view</button>
+          </div>
+
+          <div class="map-toolbar-row">
+            <div class="map-search-wrap">
+              <input
+                type="text"
+                id="region-search"
+                class="map-search-input"
+                placeholder="Search region or Kemendagri code"
+                aria-label="Jump to province, district, subdistrict, village, or Kemendagri code"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-controls="region-results"
+                aria-expanded="false"
+                enterkeyhint="search"
+                autocomplete="off"
+              />
+              <ul
+                id="region-results"
+                class="map-search-list"
+                role="listbox"
+                aria-label="Matching administrative regions"
+                tabindex="-1"
+                hidden
+              ></ul>
+              <p id="region-search-status" class="map-search-status sr-only" role="status"></p>
+            </div>
+
+            <button type="button" id="clear-selection-btn" class="btn-secondary btn-clear-sel" hidden>&times; Clear selection</button>
+          </div>
+        </div>
+
+        <div class="map-stage">
+          <div id="map-canvas" aria-label="Interactive vector map of Indonesian administrative boundaries"></div>
+          <span class="map-zoom-hint" id="map-zoom-hint" hidden></span>
+          <span class="map-hover-tag" id="map-hover-tag" hidden></span>
+          <div class="map-status" id="map-status">Loading vector tiles...</div>
+        </div>
+
+        <div class="lab-foot-row">
+          <div class="leg-items">
+            <span class="leg-item"><span class="leg-sw leg-sw-ndvi" id="leg-active-swatch"></span><span id="leg-active-label">Active boundary</span></span>
+            <span class="leg-item"><span class="leg-sw leg-sw-nir"></span>Selected region</span>
+            <span class="leg-item"><span class="leg-sw leg-sw-plate"></span>Muted basemap</span>
+          </div>
+        </div>
+
+        <div class="map-inspector" id="region-inspector" aria-live="polite">
+          <div class="inspector-head">
+            <div>
+              <h2 class="inspector-title" id="insp-title">Select a province</h2>
+              <p class="inspector-sub" id="insp-sub">Nationwide Quick Direct Fetch links (v2026.06)</p>
+            </div>
+            <span class="code-pill" id="insp-code">EPSG:4326</span>
+          </div>
+
+          <div class="inspector-meta" id="insp-meta">
+            <span>Click any polygon on the map or search above to inspect its Kemendagri code, bounding box, and direct GeoJSON links.</span>
+          </div>
+
+          <div class="inspector-actions" id="insp-actions"></div>
+          <p class="copy-status" id="copy-status" role="status" aria-live="polite" hidden></p>
+        </div>
+        <a href="#method-limits" class="limits-link">See limits ↓</a>
+      </section>
+
+      <section class="read-guide" aria-label="How to read this">
+        <h2>How to read this</h2>
+        <p>
+          Switch between <strong>Provinces</strong>, <strong>Districts</strong>,
+          <strong>Subdistricts</strong>, and <strong>Villages</strong> above the map, or type a
+          name or Kemendagri code (for example <strong>15</strong> or <strong>34.71</strong>) to
+          jump straight to a region.
+        </p>
+        <p>
+          Click any polygon to read its official code and WGS84 bounding box, then copy its pinned
+          <strong>v2026.06</strong> High-Detail GeoJSON URL (~2.2 m) or one-line Python fetch snippet.
+        </p>
+      </section>
+
+      <section class="key-stats" aria-label="Key numbers">
+        <div class="key-stat">
+          <span class="key-stat-label">Provinces &amp; Districts</span>
+          <strong class="key-stat-value">38 / 514</strong>
+          <span class="key-stat-note">21 maritime null rows excluded</span>
+        </div>
+        <div class="key-stat">
+          <span class="key-stat-label">Subdistricts &amp; Villages</span>
+          <strong class="key-stat-value">7,432 / 83.5k</strong>
+          <span class="key-stat-note">84,503 source village records</span>
+        </div>
+        <div class="key-stat">
+          <span class="key-stat-label">Source edition</span>
+          <strong class="key-stat-value">BIG 2026-06</strong>
+          <span class="key-stat-note">EPSG:4326 · BIG attribution</span>
+        </div>
+      </section>
+
+      <details id="method-limits" class="disclosure">
+        <summary>Method, data tiers, and limits</summary>
+        <div class="disclosure-body">
+          <p class="panel-hint">
+            Vector tiles are compiled with <strong>tippecanoe</strong> from the High-Detail
+            (<code>2e-05°</code>, ~2.2 m) coverage-cleaned GeoJSON outputs of
+            <strong>Badan Informasi Geospasial (BIG)</strong> June 2026
+            (<code>TASWIL5000020260612KABKOTA</code>, Edisi Tahun 2026 Semester 1): zooms 2 to 11
+            for provinces and kabupaten/kota, zooms 8 to 13 for kecamatan (7,432), and zooms 10 to
+            14 for desa/kelurahan (83,536 coded; 84,503 source records), served as PMTiles archives
+            from Cloudflare R2 alongside a muted Southeast Asia OpenStreetMap / Natural Earth
+            context basemap.
+          </p>
+          <p class="panel-hint">
+            <strong>Resolution tiers:</strong> The interactive map streams vector tiles for fast
+            browsing. Province and district inspector links point to pinned
+            <code>v2026.06</code> High-Detail split GeoJSON files (&lt;= 14.09 MB each) or
+            nationwide Simplified GeoJSON files (<code>0.001°</code>, ~111 m) on GitHub;
+            per-district subdistrict and village GeoJSON files (<code>04-subdistricts</code> and
+            <code>05-villages</code>) are served directly from the <code>v2026.06</code>
+            <a href="https://huggingface.co/datasets/dmxsan/indonesia-admin-boundaries" target="_blank" rel="noopener noreferrer">Hugging Face dataset ↗</a>
+            alongside the GitHub Release ZIPs. For exact area accounting or sub-meter coastline
+            audits, download the Official Unsimplified (<code>0°</code>) GeoPackage release archive.
+          </p>
+          <p class="panel-hint">
+            <strong>Known limits and omissions:</strong> Twenty-one non-district maritime and water
+            features with null <code>WADMKK</code> were dropped during pipeline ingestion. Official
+            BPS statistical code fields (<code>KDPBPS</code> and <code>KDBBPS</code>) are null across
+            all records in BIG June 2026 and are omitted from the inspector. Underlying geometries
+            remain &copy; Badan Informasi Geospasial (BIG) and require attribution; commercial
+            resale of raw BIG data is restricted, and indicative boundaries cannot serve as a legal
+            boundary reference. Full
+            pipeline notes live in the
+            <a href="https://dmxsan.dev/projects/indonesia-admin-boundaries/" target="_blank" rel="noopener noreferrer">project write-up ↗</a>.
+          </p>
+        </div>
+      </details>

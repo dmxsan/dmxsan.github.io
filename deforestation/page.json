@@ -1,0 +1,28 @@
+{
+  "slug": "deforestation",
+  "title": "Automatic Deforestation Detection | XLab",
+  "description": "Prototype U-Net for binary deforestation segmentation on satellite imagery, with a 44-epoch training inspector and confidence cutoff preview.",
+  "ogImageAlt": "Automatic Deforestation Detection prototype on XLab by dmxsan.dev",
+  "breadcrumbName": "Automatic Deforestation Detection",
+  "shellClass": "shell",
+  "stylesheets": [
+    "../assets/styles.css"
+  ],
+  "scripts": [
+    "./bench.js"
+  ],
+  "jsonLd": {
+    "@type": "SoftwareSourceCode",
+    "@id": "https://lab.dmxsan.dev/deforestation/#experiment",
+    "name": "Automatic Deforestation Detection",
+    "description": "Prototype U-Net for binary deforestation segmentation on satellite imagery, with a 44-epoch training inspector and confidence cutoff preview.",
+    "url": "https://lab.dmxsan.dev/deforestation/",
+    "codeRepository": "https://github.com/dmxsan/automatic-deforestation-detection",
+    "programmingLanguage": ["Python", "JavaScript"],
+    "image": "https://lab.dmxsan.dev/assets/og-image.png",
+    "dateModified": "2026-11-21",
+    "author": { "@id": "https://dmxsan.dev/#person" },
+    "creator": { "@id": "https://dmxsan.dev/#person" },
+    "isPartOf": { "@id": "https://lab.dmxsan.dev/#website" }
+  }
+}
