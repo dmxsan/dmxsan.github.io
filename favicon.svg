@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <style>
+    :root { color: #265C47; }
+    @media (prefers-color-scheme: dark) {
+      :root { color: #5CBF8E; }
+    }
+  </style>
+  <g id="portal-mark" fill="currentColor" shape-rendering="crispEdges">
+    <rect x="2" y="1" width="2" height="2"/>
+    <rect x="5" y="1" width="2" height="2"/>
+    <rect x="8" y="1" width="2" height="2"/>
+    <rect x="2" y="4" width="2" height="2"/>
+    <rect x="11" y="4" width="2" height="2"/>
+    <rect x="2" y="7" width="2" height="2"/>
+    <rect x="11" y="7" width="2" height="2"/>
+    <rect x="2" y="10" width="2" height="2"/>
+    <rect x="11" y="10" width="2" height="2"/>
+    <rect x="2" y="13" width="2" height="2"/>
+    <rect x="5" y="13" width="2" height="2"/>
+    <rect x="8" y="13" width="2" height="2"/>
+  </g>
+</svg>
